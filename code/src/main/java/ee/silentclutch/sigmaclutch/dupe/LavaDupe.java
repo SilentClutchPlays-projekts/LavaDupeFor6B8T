@@ -12,6 +12,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByBlockEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.Inventory;
@@ -67,7 +68,10 @@ public final class LavaDupe implements Listener {
             return;
         }
 
-        Block lava = item.getLocation().getBlock();
+        Block lava = event instanceof EntityDamageByBlockEvent byBlock ? byBlock.getDamager() : null;
+        if (lava == null || lava.getType() != Material.LAVA) {
+            lava = item.getLocation().getBlock();
+        }
         if (lava.getType() != Material.LAVA) {
             debug("LAVA damage received, but the item's current block is " + lava.getType() + ".");
             return;
