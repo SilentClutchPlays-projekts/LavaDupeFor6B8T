@@ -11,4 +11,4 @@ A modular Paper plugin project for the 6b8t server, maintained by SilentClutchPl
 
 The source is provided for inspection and building. Do not claim authorship of the project or redistribute it as your own work.
 
-**Build status:** the Actions workflow is configured, but a successful run and in-game behavior must be verified before treating a build as release-ready.
+**Build status:** GitHub Actions run [#14](https://github.com/SilentClutchPlays-projekts/LavaDupeFor6B8T/actions/runs/47500492612) passed Maven verification for all three targets (4 unit tests per target) and uploaded matching JAR artifacts. Live in-game behavior still needs private-server testing.
