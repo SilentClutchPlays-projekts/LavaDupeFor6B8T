@@ -104,7 +104,7 @@ public final class CraftingDupe implements Listener {
         if (moved.isEmpty()) return;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!source.isValid()) {
-                if (target.isValid()) target.setPickupDelay(Math.max(target.getPickupDelay(), 20 * 16));
+                if (target.isValid()) target.setPickupDelay(Math.max(target.getPickupDelay(), 20 * 8));
                 return;
             }
             for (Map.Entry<UUID, Session> entry : moved.entrySet()) {
