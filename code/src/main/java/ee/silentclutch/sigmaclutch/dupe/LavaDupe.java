@@ -125,7 +125,7 @@ public final class LavaDupe implements Listener {
 
             if (lava != null && hopper != null) {
                 protectWhileInLava(item);
-                attemptDuplicate(item, lava, hopper);
+                attemptDuplicate(item, lava);
                 // Keep watching protected items so their original damage state can be restored
                 // immediately after they leave the lava.
                 return;
