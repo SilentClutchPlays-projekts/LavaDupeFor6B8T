@@ -40,8 +40,10 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         }
         getCommand("sigmaclutchserverplugin").setExecutor(this);
         getCommand("sigmaclutchserverplugin").setTabCompleter(this);
-        getLogger().info("Starting on Minecraft " + Bukkit.getMinecraftVersion()
-                + " / Java " + Runtime.version().feature() + ".");
+        int javaVersion = Runtime.version().feature();
+        getLogger().info("Runtime: " + Bukkit.getName() + " " + Bukkit.getBukkitVersion()
+                + " | Minecraft " + Bukkit.getMinecraftVersion() + " | Java " + javaVersion + ".");
+        getLogger().info("Compatibility: " + compatibilityStatus(Bukkit.getMinecraftVersion(), javaVersion) + ".");
         initializeModules();
         getLogger().info("SigmaClutchServerPlugin startup complete. No outbound network calls are made by the plugin.");
     }
@@ -82,15 +84,15 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         if (moduleEnabled(dupes, "lava", true)) {
             Bukkit.getPluginManager().registerEvents(new LavaDupe(this, coordinator, lavaConfig, debug), this);
             getLogger().info("Lava Dupe enabled.");
-        } else if (debug) getLogger().info("Lava Dupe disabled by config.");
+        } else getLogger().info("Lava Dupe is disabled in config.json; enable it with /scsp enable lava.");
         if (moduleEnabled(dupes, "crafting", false)) {
             Bukkit.getPluginManager().registerEvents(new CraftingDupe(this, coordinator, craftingConfig, debug), this);
             getLogger().info("Crafting Dupe enabled.");
-        } else if (debug) getLogger().info("Crafting Dupe disabled by config.");
+        } else getLogger().info("Crafting Dupe is disabled in config.json; enable it with /scsp enable crafting.");
         if (moduleEnabled(dupes, "item_frame", false)) {
             Bukkit.getPluginManager().registerEvents(new ItemFrameDupe(this, coordinator, itemFrameConfig, debug), this);
             getLogger().info("Item Frame Dupe enabled.");
-        } else if (debug) getLogger().info("Item Frame Dupe disabled by config.");
+        } else getLogger().info("Item Frame Dupe is disabled in config.json; enable it with /scsp enable item_frame.");
         if (featureEnabled(features, "dropped_item_timer", false)) {
             droppedItemTimer = new DroppedItemTimer(this, timerConfig);
             Bukkit.getPluginManager().registerEvents(droppedItemTimer, this);
@@ -203,6 +205,15 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             default -> null;
         };
     }
+    private String compatibilityStatus(String minecraftVersion, int javaVersion) {
+        return switch (minecraftVersion) {
+            case "1.20.1" -> javaVersion >= 17 ? "primary target (Java 17+)" : "unsupported runtime; requires Java 17+";
+            case "1.21.11" -> javaVersion >= 21 ? "supported target (Java 21+)" : "unsupported runtime; requires Java 21+";
+            case "26.3" -> javaVersion >= 25 ? "experimental target (Java 25+)" : "unsupported runtime; requires Java 25+";
+            default -> "unverified Minecraft version; gameplay compatibility is not claimed";
+        };
+    }
+
     private void sendStatus(CommandSender sender) {
         JsonObject dupes = object(mainConfig, "dupes");
         JsonObject features = object(mainConfig, "features");
