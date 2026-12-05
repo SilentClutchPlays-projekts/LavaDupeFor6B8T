@@ -300,7 +300,11 @@ When this feature is enabled:
 - The displayed countdown should update as time passes and remain synchronized with the item's actual remaining lifetime.
 - When the timer reaches zero, the dropped item entity should despawn.
 - The feature should apply consistently to dropped items regardless of whether they came from a player, a normal game event, or a plugin dupe, unless later configuration explicitly defines exceptions.
-- The lifetime duration and display behavior should be configurable in `configs/dropped_item_timer_config.json`; exact default duration and display style remain to be decided.
+- The default lifetime is **10 seconds**, matching the behavior the user remembers from the older plugin. The duration must remain configurable in `configs/dropped_item_timer_config.json`.
+- The timer configuration must include an `antitimerexploit` boolean toggle. Its default should be enabled (`true`) unless the user later changes this.
+- When `antitimerexploit` is enabled, if two or more item entities/stacks merge, the merged stack inherits the **smallest remaining despawn time** among all merged inputs. Example: stacks with 8 seconds and 3 seconds remaining merge into a stack with 3 seconds remaining. Merging must never reset or extend the timer beyond the shortest input timer.
+- This merge rule is intended to prevent timer-reset exploits and automated item-merging contraptions that repeatedly combine items to keep them alive and create excessive server load.
+- When `antitimerexploit` is disabled, use the normal configured merge/timer behavior; the exact fallback policy can be finalized during implementation.
 - Consider performance on a busy anarchy server: avoid creating an unnecessarily expensive repeating task per item; use an efficient shared scheduler/update loop and clean up tracking when items are picked up, merged, unloaded, or removed.
 - Do not overwrite or interfere with unrelated custom names/metadata on item entities; the timer display should be implemented in a way that can be safely managed and cleaned up.
 - This is an independent optional feature and is **disabled by default**, in accordance with the global policy that only Lava Dupe is enabled on a fresh installation.
@@ -372,7 +376,7 @@ Before implementation, clarify:
 5. Exact lava setup detection and hopper behavior.
 6. Final global blocked-item list.
 7. Whether per-module local blacklists supplement the global list or can override it (recommended: local restrictions may add restrictions but never bypass global restrictions).
-8. The dropped-item timer's default lifetime in seconds and exact visible label format/style.
+8. The dropped-item timer's exact visible label format/style and the fallback merge policy when `antitimerexploit` is disabled.
 9. Which additional features should be included in the first release.
 
 ## 11. Development workflow
