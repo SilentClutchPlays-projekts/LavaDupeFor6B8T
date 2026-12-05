@@ -145,8 +145,6 @@ public final class LavaDupe implements Listener {
     }
 
     private Block findLavaTouching(Item item) {
-        if (!item.isInLava()) return null;
-
         BoundingBox box = item.getBoundingBox();
         int minX = floor(box.getMinX());
         int maxX = floor(box.getMaxX() - 1.0E-7);
