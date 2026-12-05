@@ -79,7 +79,7 @@ public final class LavaDupe implements Listener {
 
         // Protection is independent of whether the dupe itself can run.
         // Any hopper in the same vertical column within the configured maximum protects the item.
-        Block protectionHopper = findProtectionHopperBelow(lava);
+        Block protectionHopper = findProtectionHopperBelow(item.getLocation().getBlock());
         if (protectionHopper == null) {
             debug("No hopper found within " + maximumDistance + " blocks below item at "
                     + location(lava) + "; vanilla lava damage is allowed.");
