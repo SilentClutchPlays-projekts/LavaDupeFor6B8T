@@ -508,6 +508,9 @@ Each successful job is configured to upload its target-specific JAR as a workflo
 ### Current verification status
 
 - Source files and build workflow have been committed.
-- GitHub Actions run #7 successfully built and tested the Paper 1.20.1 / Java 17 and Paper 1.21.11 / Java 21 targets and uploaded both JAR artifacts.
-- A later run also successfully built and uploaded both stable-target JARs after the Maven Central mirror was added. The 26.3 / Java 25 build's source compilation succeeded, but shading failed on Java 25 bytecode with Shade Plugin 3.6.0; Shade Plugin 3.6.2 is now configured and the follow-up run is pending.
-- No in-game test has been performed. Do not call the plugin fully working or gameplay-tested until private Paper servers have verified the mechanics.
+- **GitHub Actions run #14** (commit `d34632cf3fe44ea1a8fa63fe97a6c1b0a9ea4a07`) completed successfully for all three targets and uploaded all three JAR artifacts:
+  - Paper 1.20.1 / Java 17 — Maven verify passed; 4 tests passed.
+  - Paper 1.21.11 / Java 21 — Maven verify passed; 4 tests passed.
+  - Paper 26.3 / Java 25 — Maven verify passed; 4 tests passed (experimental target).
+- The 26.3 build uses Shade Plugin 3.6.2 to handle Java 25 class-file major version 69.
+- **No in-game test has been performed.** CI verifies compilation and unit tests, not the live gameplay behavior of the dupe mechanics. Do not call the plugin fully gameplay-tested until private Paper servers have verified the mechanics.
