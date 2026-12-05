@@ -16,6 +16,8 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashMap;
@@ -36,6 +38,7 @@ public final class CraftingDupe implements Listener {
     private final int sessionSeconds;
     private final boolean debug;
     private final JsonObject config;
+    private final NamespacedKey activeSessionKey;
 
     public CraftingDupe(JavaPlugin plugin, DupeCoordinator coordinator, JsonObject config, boolean debug) {
         this.plugin = plugin;
@@ -48,6 +51,7 @@ public final class CraftingDupe implements Listener {
         this.maxStack = JsonFiles.integer(config, "max_result_stack", 99, 99, 99);
         this.radius = JsonFiles.decimal(config, "dropped_item_range", 4.0, 1.0, 16.0);
         this.sessionSeconds = JsonFiles.integer(config, "session_seconds", 15, 5, 60);
+        this.activeSessionKey = new NamespacedKey(plugin, "crafting_dupe_active");
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -55,6 +59,7 @@ public final class CraftingDupe implements Listener {
         Item dropped = event.getItemDrop();
         UUID playerId = event.getPlayer().getUniqueId();
         dropped.setPickupDelay(Math.max(dropped.getPickupDelay(), 20 * sessionSeconds));
+        dropped.getPersistentDataContainer().set(activeSessionKey, PersistentDataType.BYTE, (byte) 1);
 
         Session session = new Session(dropped.getUniqueId(),
                 System.currentTimeMillis() + sessionSeconds * 1000L, 0, 0L);
@@ -245,6 +250,7 @@ public final class CraftingDupe implements Listener {
             debug("Player inventory had no empty slot; dropped the exact 99-stack at the player's feet.");
         }
 
+        dropped.getPersistentDataContainer().remove(activeSessionKey);
         dropped.remove();
         debug("Crafting Dupe success: returned the dropped " + original.getType()
                 + " as an exact 99-stack for " + player.getName() + ".");
@@ -263,7 +269,10 @@ public final class CraftingDupe implements Listener {
 
     private void releaseSession(Session session) {
         Item item = findTrackedItem(session.itemId());
-        if (item != null && item.isValid()) item.setPickupDelay(0);
+        if (item != null && item.isValid()) {
+            item.setPickupDelay(0);
+            item.getPersistentDataContainer().remove(activeSessionKey);
+        }
     }
 
     private Item findTrackedItem(UUID id) {
