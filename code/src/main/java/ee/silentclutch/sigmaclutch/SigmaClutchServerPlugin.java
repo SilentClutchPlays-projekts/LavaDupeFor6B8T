@@ -58,6 +58,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         audit = new DupeAudit(this, auditConfig, auditEnabled);
         boolean limitsEnabled = featureEnabled(features, "smart_dupe_limits", false);
         JsonObject limitsConfig = JsonFiles.load(this, "configs/smart_dupe_limits_config.json", LIMITS_CONFIG);
+        migrateSmartDupeLimits(limitsConfig);
         SmartDupeLimits limits = new SmartDupeLimits(limitsConfig, limitsEnabled);
         DupeCoordinator coordinator = new DupeCoordinator(antiDupe, limits, audit);
         // Generate optional configs on first startup and safely add newly introduced defaults.
@@ -260,6 +261,25 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             getLogger().info("Removed obsolete allowed_items from " + path + "; all materials are allowed unless blacklisted.");
         }
     }
+    private void migrateSmartDupeLimits(JsonObject config) {
+        int version = JsonFiles.integer(config, "config_version", 1, 1, 2);
+        if (version >= 2) return;
+
+        int previousEventLimit = JsonFiles.integer(config, "max_items_per_event", 64, 1, 99_999);
+        boolean changed = false;
+        // 64 was the plugin's previous generated default. The new Crafting Dupe
+        // requires up to 98 extra items to return an exact 99-count stack.
+        if (previousEventLimit == 64) {
+            config.addProperty("max_items_per_event", 99);
+            changed = true;
+        }
+        config.addProperty("config_version", 2);
+        saveConfig("configs/smart_dupe_limits_config.json", config);
+        if (changed) {
+            getLogger().info("Smart Dupe Limits migrated max_items_per_event from its previous default 64 to 99.");
+        }
+    }
+
     private void migrateCraftingClickWindow(JsonObject config) {
         if (config.has("click_idle_timeout_ticks")) return;
         int previous = JsonFiles.integer(config, "settle_delay_ticks", 20, 1, 100);
