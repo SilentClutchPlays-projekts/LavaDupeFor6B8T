@@ -49,28 +49,28 @@ public final class LavaDupe implements Listener {
         ItemStack original = item.getItemStack().clone();
         if (original.getType().isAir() || original.getAmount() <= 0) return;
 
+        int requestedExtra = Math.min(original.getAmount(), maxAdditionalFit(inventory, original));
+        if (requestedExtra <= 0) return;
         UUID owner = item.getOwner();
         int extra = coordinator.authorize(owner, "unknown", "lava", item.getWorld().getName(),
-                original, original.getAmount(), chance);
+                original, requestedExtra, chance);
         if (extra <= 0) return;
+
         ItemStack output = original.clone();
         output.setAmount(original.getAmount() + extra);
-        if (!canFit(inventory, output)) return;
-
         item.getPersistentDataContainer().set(processedKey, PersistentDataType.BYTE, (byte) 1);
         event.setCancelled(true);
         inventory.addItem(output);
         plugin.getServer().getScheduler().runTask(plugin, item::remove);
     }
 
-    private boolean canFit(Inventory inventory, ItemStack stack) {
-        int remaining = stack.getAmount();
+    private int maxAdditionalFit(Inventory inventory, ItemStack stack) {
+        int capacity = 0;
         int max = Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize());
         for (ItemStack existing : inventory.getStorageContents()) {
-            if (existing == null || existing.getType().isAir()) remaining -= max;
-            else if (existing.isSimilar(stack)) remaining -= Math.max(0, max - existing.getAmount());
-            if (remaining <= 0) return true;
+            if (existing == null || existing.getType().isAir()) capacity += max;
+            else if (existing.isSimilar(stack)) capacity += Math.max(0, max - existing.getAmount());
         }
-        return false;
+        return Math.max(0, capacity - stack.getAmount());
     }
 }
