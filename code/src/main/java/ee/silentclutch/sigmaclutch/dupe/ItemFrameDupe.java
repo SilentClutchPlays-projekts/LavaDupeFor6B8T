@@ -20,10 +20,12 @@ public final class ItemFrameDupe implements Listener {
     private final DupeCoordinator coordinator;
     private final int chance;
     private final int copies;
+    private final JsonObject config;
 
     public ItemFrameDupe(JavaPlugin plugin, DupeCoordinator coordinator, JsonObject config) {
         this.plugin = plugin;
         this.coordinator = coordinator;
+        this.config = config;
         this.chance = JsonFiles.integer(config, "chance", 100, 0, 100);
         this.copies = JsonFiles.integer(config, "extra_copies", 1, 0, 99);
     }
@@ -45,7 +47,7 @@ public final class ItemFrameDupe implements Listener {
         if (location.getWorld() == null) return;
         int requested = Math.multiplyExact(framed.getAmount(), copies);
         int allowed = coordinator.authorize(player == null ? null : player.getUniqueId(),
-                player == null ? "unknown" : player.getName(), "item_frame", location.getWorld().getName(),
+                player == null ? "unknown" : player.getName(), "item_frame", location.getWorld().getName(), config,
                 framed, requested, chance);
         if (allowed <= 0) return;
 

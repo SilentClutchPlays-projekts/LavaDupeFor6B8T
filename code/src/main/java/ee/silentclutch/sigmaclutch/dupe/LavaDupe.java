@@ -24,6 +24,7 @@ public final class LavaDupe implements Listener {
     private final JavaPlugin plugin;
     private final DupeCoordinator coordinator;
     private final int chance;
+    private final JsonObject config;
     private final NamespacedKey processedKey;
     private final NamespacedKey ownerKey;
     private final NamespacedKey ownerNameKey;
@@ -31,6 +32,7 @@ public final class LavaDupe implements Listener {
     public LavaDupe(JavaPlugin plugin, DupeCoordinator coordinator, JsonObject config) {
         this.plugin = plugin;
         this.coordinator = coordinator;
+        this.config = config;
         this.chance = JsonFiles.integer(config, "chance", 100, 0, 100);
         this.processedKey = new NamespacedKey(plugin, "lava_dupe_processed");
         this.ownerKey = new NamespacedKey(plugin, "lava_dupe_owner");
@@ -69,7 +71,7 @@ public final class LavaDupe implements Listener {
             try { owner = UUID.fromString(ownerId); } catch (IllegalArgumentException ignored) {}
         }
         String ownerName = item.getPersistentDataContainer().get(ownerNameKey, PersistentDataType.STRING);
-        int extra = coordinator.authorize(owner, ownerName == null ? "unknown" : ownerName, "lava", item.getWorld().getName(),
+        int extra = coordinator.authorize(owner, ownerName == null ? "unknown" : ownerName, "lava", item.getWorld().getName(), config,
                 original, requestedExtra, chance);
         if (extra <= 0) return;
 

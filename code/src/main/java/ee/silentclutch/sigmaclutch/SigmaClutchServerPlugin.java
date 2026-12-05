@@ -118,7 +118,9 @@ public final class SigmaClutchServerPlugin extends JavaPlugin {
           "config_version": 1,
           "chance": 100,
           "layout": "lava_over_air_over_hopper",
-          "require_hopper_below_one_air_block": true
+          "require_hopper_below_one_air_block": true,
+          "blocked_items": [],
+          "allowed_items": []
         }
         """;
     private static final String CRAFTING_CONFIG = """
@@ -128,14 +130,18 @@ public final class SigmaClutchServerPlugin extends JavaPlugin {
           "required_clicks": 3,
           "extra_items_per_click": 1,
           "max_result_stack": 99,
-          "dropped_item_range": 4.0
+          "dropped_item_range": 4.0,
+          "blocked_items": [],
+          "allowed_items": []
         }
         """;
     private static final String ITEM_FRAME_CONFIG = """
         {
           "config_version": 1,
           "chance": 100,
-          "extra_copies": 1
+          "extra_copies": 1,
+          "blocked_items": [],
+          "allowed_items": []
         }
         """;
     private static final String TIMER_CONFIG = """

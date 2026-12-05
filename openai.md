@@ -493,6 +493,7 @@ These are the first code interpretations needed to make progress while some earl
 - Item Frame Dupe currently triggers when an item frame is broken by an entity. `extra_copies` means copies added in addition to the normal vanilla framed-item drop. Both choices remain subject to user review.
 - Smart Dupe Limits initial sample values are 100 extra items per player per 60-second window, 1000 extra items server-wide per 60-second window, 64 extra items per event, and 1000 ms cooldowns per module. The feature remains disabled by default; the values are editable and are not yet user-approved production defaults.
 - The initial global blocked-item list is only a conservative sample (`BEDROCK`, `COMMAND_BLOCK`); the final list remains open.
+- Each dupe config now supports a local `blocked_items` list and optional `allowed_items` whitelist. These module-level rules add restrictions after the central global AntiDupeService check and cannot override a global denial.
 - The timer's non-antitimerexploit fallback keeps the target entity's existing timer; the anti-exploit mode applies the shortest remaining expiry after a successful merge.
 
 ### GitHub Actions build workflow

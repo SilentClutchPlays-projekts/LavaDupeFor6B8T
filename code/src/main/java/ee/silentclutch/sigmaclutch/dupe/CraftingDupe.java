@@ -28,10 +28,12 @@ public final class CraftingDupe implements Listener {
     private final int itemsPerClick;
     private final int maxStack;
     private final double radius;
+    private final JsonObject config;
 
     public CraftingDupe(JavaPlugin plugin, DupeCoordinator coordinator, JsonObject config) {
         this.plugin = plugin;
         this.coordinator = coordinator;
+        this.config = config;
         this.chance = JsonFiles.integer(config, "chance", 100, 0, 100);
         this.requiredClicks = JsonFiles.integer(config, "required_clicks", 3, 1, 100);
         this.itemsPerClick = JsonFiles.integer(config, "extra_items_per_click", 1, 1, 99);
@@ -79,7 +81,7 @@ public final class CraftingDupe implements Listener {
             return;
         }
         int allowed = coordinator.authorize(player.getUniqueId(), player.getName(), "crafting",
-                player.getWorld().getName(), dropped, requested, chance);
+                player.getWorld().getName(), config, dropped, requested, chance);
         if (allowed <= 0) {
             sessions.remove(player.getUniqueId());
             return;

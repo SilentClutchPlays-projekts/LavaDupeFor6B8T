@@ -61,7 +61,7 @@ When enabled, partial remaining allowance is honored: if a request is for 10 ext
 
 ## Central protections
 
-Every implemented dupe module calls the same `DupeCoordinator`, which checks the shared `AntiDupeService` before applying chance and Smart Dupe Limits. The global blocked-item list and container/shulker protection are in `config.json`. Module-local checks cannot override global denials.
+Every implemented dupe module calls the same `DupeCoordinator`, which checks the shared `AntiDupeService` before applying chance and Smart Dupe Limits. The global blocked-item list and container/shulker protection are in `config.json`. Each module config also supports `blocked_items` and an optional `allowed_items` whitelist. These local rules can only add restrictions and cannot override global denials.
 
 ## Security and privacy
 
