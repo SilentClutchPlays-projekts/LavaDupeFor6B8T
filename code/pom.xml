@@ -97,7 +97,7 @@
     <profile>
       <id>paper-26.3</id>
       <properties>
-        <paper.version>26.3.build.133-alpha</paper.version>
+        <paper.version>[26.3.build,)</paper.version>
         <maven.compiler.release>25</maven.compiler.release>
         <jar.name>SigmaClutchServerPlugin-paper-26.3-java25-experimental</jar.name>
       </properties>
