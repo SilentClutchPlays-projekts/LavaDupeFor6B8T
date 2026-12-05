@@ -97,10 +97,15 @@ public final class LavaDupe implements Listener {
         debug("Cancelled lava damage for " + item.getItemStack().getType()
                 + "; hopper is " + (item.getLocation().getBlockY() - hopper.getY())
                 + " blocks below the item.");
-        attemptDuplicate(item, lava, hopper);
+        attemptDuplicate(item, lava);
     }
 
     private void startMonitoring(Item item) {
+        // Avoid allocating a short-lived scheduler task for ordinary dropped items
+        // far from both lava and a hopper. The damage listener remains a fallback.
+        if (findHopperBelow(item.getLocation().getBlock()) == null
+                && findLavaTouching(item) == null) return;
+
         UUID id = item.getUniqueId();
         if (!monitoredItems.add(id)) return;
 
@@ -179,7 +184,7 @@ public final class LavaDupe implements Listener {
         return null;
     }
 
-    private void attemptDuplicate(Item item, Block lava, Block protectionHopper) {
+    private void attemptDuplicate(Item item, Block lava) {
         if (item.getPersistentDataContainer().has(attemptedKey, PersistentDataType.BYTE)
                 || item.getPersistentDataContainer().has(processedKey, PersistentDataType.BYTE)) return;
 
