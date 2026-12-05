@@ -2,5 +2,6 @@
   "config_version": 1,
   "chance": 100,
   "minimum_lava_to_hopper_distance": 3,
+  "maximum_lava_to_hopper_distance": 10,
   "blocked_items": []
 }
