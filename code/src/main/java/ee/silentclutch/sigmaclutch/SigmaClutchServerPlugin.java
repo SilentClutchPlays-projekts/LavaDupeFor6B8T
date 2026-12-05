@@ -60,8 +60,16 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         DupeCoordinator coordinator = new DupeCoordinator(antiDupe, limits, audit);
         // Generate optional configs on first startup and safely add newly introduced defaults.
         JsonObject lavaConfig = JsonFiles.load(this, "configs/lava_dupe_config.json", LAVA_CONFIG);
-        if (!lavaConfig.has("minimum_lava_to_hopper_distance")) {
-            lavaConfig.addProperty("minimum_lava_to_hopper_distance", 3);
+        int lavaMinimumDistance = JsonFiles.integer(lavaConfig, "minimum_lava_to_hopper_distance", 3, 2, 10);
+        int lavaMaximumDistance = JsonFiles.integer(lavaConfig, "maximum_lava_to_hopper_distance", 10,
+                lavaMinimumDistance, 10);
+        boolean lavaConfigChanged = !lavaConfig.has("minimum_lava_to_hopper_distance")
+                || !lavaConfig.has("maximum_lava_to_hopper_distance")
+                || JsonFiles.integer(lavaConfig, "minimum_lava_to_hopper_distance", -1, 2, 10) != lavaMinimumDistance
+                || JsonFiles.integer(lavaConfig, "maximum_lava_to_hopper_distance", -1, lavaMinimumDistance, 10) != lavaMaximumDistance;
+        if (lavaConfigChanged) {
+            lavaConfig.addProperty("minimum_lava_to_hopper_distance", lavaMinimumDistance);
+            lavaConfig.addProperty("maximum_lava_to_hopper_distance", lavaMaximumDistance);
             saveConfig("configs/lava_dupe_config.json", lavaConfig);
         }
         JsonObject craftingConfig = JsonFiles.load(this, "configs/crafting_dupe_config.json", CRAFTING_CONFIG);
@@ -72,7 +80,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         removeLegacyWhitelist(itemFrameConfig, "configs/item_frame_dupe_config.json");
         JsonObject timerConfig = JsonFiles.load(this, "configs/dropped_item_timer_config.json", TIMER_CONFIG);
         if (moduleEnabled(dupes, "lava", true)) {
-            Bukkit.getPluginManager().registerEvents(new LavaDupe(this, coordinator, lavaConfig), this);
+            Bukkit.getPluginManager().registerEvents(new LavaDupe(this, coordinator, lavaConfig, debug), this);
             getLogger().info("Lava Dupe enabled.");
         } else if (debug) getLogger().info("Lava Dupe disabled by config.");
         if (moduleEnabled(dupes, "crafting", false)) {
@@ -80,7 +88,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             getLogger().info("Crafting Dupe enabled.");
         } else if (debug) getLogger().info("Crafting Dupe disabled by config.");
         if (moduleEnabled(dupes, "item_frame", false)) {
-            Bukkit.getPluginManager().registerEvents(new ItemFrameDupe(this, coordinator, itemFrameConfig), this);
+            Bukkit.getPluginManager().registerEvents(new ItemFrameDupe(this, coordinator, itemFrameConfig, debug), this);
             getLogger().info("Item Frame Dupe enabled.");
         } else if (debug) getLogger().info("Item Frame Dupe disabled by config.");
         if (featureEnabled(features, "dropped_item_timer", false)) {
