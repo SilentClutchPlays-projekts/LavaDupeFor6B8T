@@ -565,3 +565,32 @@ The user confirmed that **none of the three dupe modules work in their in-game t
 - Keep the unit tests and three-target build checks, but distinguish compilation from gameplay verification.
 - Do not describe Lava Dupe, Crafting Dupe or Item Frame Dupe as working until each has been exercised on an actual Paper server with the documented setup and the user confirms the result.
 
+## 14. User-confirmed behavior corrections (2026-12-05)
+
+The user clarified that the prior implementations still did not work in their Paper 1.20.1 / Java 17 test server. Their Crafting Dupe target is specifically:
+- Drop an item entity.
+- Rapidly craft/collect a recipe output at least three times.
+- Return the **same dropped item type** to the player's inventory as an exact 99-count stack.
+- The crafted recipe output does not need to match the dropped item material; crafting is only the trigger.
+- Preserve the 99 count by inserting directly into an empty player inventory slot. Do not use `Inventory.addItem()` for this overstack because the Bukkit inventory helper splits oversized stacks at the material maximum.
+- Do not attach custom item metadata to the returned item; it must remain the ordinary material and be compatible with legitimate items of that material.
+- Keep the dropped source entity unavailable for pickup for the session duration. Use Bukkit's `CraftItemEvent`, not a generic inventory click event, to detect actual recipe crafts. The API describes it as firing when a recipe item is completed in a crafting matrix.
+- If the inventory has no empty slot, drop the exact 99-count stack at the player's feet rather than splitting or deleting it.
+
+Lava Dupe reliability:
+- Do not depend exclusively on a damage event to discover that an item entered lava. Inspect item spawn/drop and monitor relevant items briefly as they move; use the item bounding box to locate the lava block and handle `EntityDamageEvent` as an additional path.
+- When the item is inside lava and a hopper exists in its X/Z column within 10 blocks below, protect the item even if the dupe layout is not valid or duplication is denied. Preserve and restore the entity's previous invulnerability flag after it leaves lava.
+- Preserve the exact source-lava + first-non-air hopper layout for duplication. Hopper protection and duplicate attempt remain independent.
+
+Item Frame Dupe reliability:
+- Listen to the general `HangingBreakEvent`, not only `HangingBreakByEntityEvent`, so any non-cancelled item-frame removal event is caught.
+- Snapshot the framed item immediately and issue configured extra copies on the next tick. Do not require `frame.isValid()` to become false after one tick as a condition for copying.
+
+Default configuration:
+- Only `dupes.lava.enabled` is true on a fresh install.
+- Crafting, Item Frame, Dropped Item Timer, Dupe Audit and Smart Dupe Limits are false by default.
+- Smart Dupe Limits config defaults to disabled and to a max of 99 items per event, so the exact Crafting Dupe overstack is not capped below 99 when an owner intentionally enables the limits feature and leaves the other defaults unchanged.
+- Existing server-side JSON config files are intentionally not overwritten during plugin updates. Existing installations must manually change old feature toggles where needed; fresh-install defaults do not rewrite an existing `plugins/SigmaClutchServerPlugin/config.json`.
+
+Testing policy remains: successful Maven/Actions runs verify compilation and unit tests, not in-game gameplay. Do not label the three dupes gameplay-working until the user tests them on a live Paper server.
+
