@@ -377,7 +377,8 @@ The user approved two optional features for the project. Both must be disabled b
 - Limits and cooldowns must be configurable, validated safely, and clearly documented.
 - When disabled, it must not impose gameplay restrictions or register active limit behavior.
 - The system must integrate consistently with every dupe module and must not bypass or replace the mandatory central AntiDupeService. Define a shared integration point so future dupe modules inherit the limits.
-- Exact defaults, limit semantics, and whether limits are tracked per player, per module, or globally should be finalized before implementation.
+- Exact numeric defaults and the tracking windows/scopes (per player, per module, and/or server-wide) should be finalized before implementation.
+- **Approved limit-exhaustion behavior: combined partial allowance and blocking.** If a player has some allowance remaining, the dupe may proceed only up to the remaining permitted amount (for example, if 2 items remain under the limit, a request for 10 may produce at most 2). If no allowance remains, the dupe attempt is blocked completely until the relevant limit resets. The same principle must be applied consistently to applicable per-player, per-module, and server-wide limits.
 
 The user explicitly rejected the proposed World & Region Control feature because tying configuration to world names would make it fragile when world names change. Do not add that feature to the approved scope unless the user later requests it.
 
