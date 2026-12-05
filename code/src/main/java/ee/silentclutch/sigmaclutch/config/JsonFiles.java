@@ -1,5 +1,7 @@
 package ee.silentclutch.sigmaclutch.config;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -11,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class JsonFiles {
+    private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().create();
+
     private JsonFiles() {}
 
     public static JsonObject load(JavaPlugin plugin, String relativePath, String defaults) {
@@ -27,6 +31,12 @@ public final class JsonFiles {
             plugin.getLogger().warning("Could not read " + relativePath + ": " + ex.getMessage() + ". Using safe defaults in memory.");
         }
         return JsonParser.parseString(defaults).getAsJsonObject();
+    }
+
+    public static void save(JavaPlugin plugin, String relativePath, JsonObject config) throws IOException {
+        Path path = plugin.getDataFolder().toPath().resolve(relativePath);
+        Files.createDirectories(path.getParent());
+        Files.writeString(path, PRETTY_GSON.toJson(config) + System.lineSeparator(), StandardCharsets.UTF_8);
     }
 
     public static boolean bool(JsonObject object, String key, boolean fallback) {

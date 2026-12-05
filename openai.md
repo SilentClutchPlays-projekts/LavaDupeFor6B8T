@@ -86,7 +86,7 @@ Architecture requirements:
 - `dupes.crafting.enabled`: `false` by default.
 - `dupes.item_frame.enabled`: `false` by default.
 - Every additional feature module, including the dropped-item despawn timer, is `false` by default unless the user later explicitly changes this policy.
-- The owner can independently enable or disable each feature through documented configuration settings. A future owner-facing control/command interface may be planned, but must not be added without agreement.
+- The owner can independently enable or disable each feature through documented configuration settings or the OP-only admin commands described in section 7.2.
 - A disabled module must not register active gameplay behavior or alter the server.
 
 This allows the owner to keep the requested lava dupe active while selectively enabling extra features when desired.
@@ -417,13 +417,13 @@ Security is a major project requirement because the previous plugin reportedly c
 Mandatory requirements:
 
 - No backdoor or hidden admin access.
-- No hidden commands or undocumented permissions.
+- No hidden commands or undocumented permissions. The approved OP-only administration commands are fully listed and documented in section 7.2.
 - No outbound HTTP requests, webhooks, telemetry, analytics, or remote code loading.
 - No obfuscated or intentionally unreadable project source.
 - No dynamically downloaded executable code.
 - No hidden file writes outside the plugin's documented data/config/log locations.
 - Do not collect player credentials, tokens, IPs, or unrelated personal data.
-- All commands and permissions must be documented.
+- All commands and permissions must be documented, including the approved OP-only administration command set in section 7.2.
 - Log important dupe events and configuration errors without exposing sensitive data.
 - Keep the source code buildable from the supplied Maven project.
 - Document all dependencies and why they are needed.

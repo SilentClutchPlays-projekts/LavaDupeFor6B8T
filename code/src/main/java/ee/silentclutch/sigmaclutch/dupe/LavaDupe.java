@@ -4,8 +4,10 @@ import ee.silentclutch.sigmaclutch.core.DupeCoordinator;
 import ee.silentclutch.sigmaclutch.config.JsonFiles;
 import com.google.gson.JsonObject;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.Hopper;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -15,7 +17,6 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.UUID;
@@ -24,6 +25,7 @@ public final class LavaDupe implements Listener {
     private final JavaPlugin plugin;
     private final DupeCoordinator coordinator;
     private final int chance;
+    private final int minimumDistance;
     private final JsonObject config;
     private final NamespacedKey processedKey;
     private final NamespacedKey ownerKey;
@@ -34,6 +36,7 @@ public final class LavaDupe implements Listener {
         this.coordinator = coordinator;
         this.config = config;
         this.chance = JsonFiles.integer(config, "chance", 100, 0, 100);
+        this.minimumDistance = JsonFiles.integer(config, "minimum_lava_to_hopper_distance", 3, 2, 64);
         this.processedKey = new NamespacedKey(plugin, "lava_dupe_processed");
         this.ownerKey = new NamespacedKey(plugin, "lava_dupe_owner");
         this.ownerNameKey = new NamespacedKey(plugin, "lava_dupe_owner_name");
@@ -53,11 +56,10 @@ public final class LavaDupe implements Listener {
 
         Block lava = item.getLocation().getBlock();
         if (lava.getType() != Material.LAVA) return;
-        Block lowerAir = lava.getRelative(0, -1, 0);
-        if (!lowerAir.getType().isAir()) return;
-        Block hopperBlock = lowerAir.getRelative(0, -1, 0);
-        if (hopperBlock.getType() != Material.HOPPER) return;
+        if (lava.getBlockData() instanceof Levelled levelled && levelled.getLevel() != 0) return;
 
+        Block hopperBlock = findHopperBelow(lava);
+        if (hopperBlock == null) return;
         if (!(hopperBlock.getState() instanceof Hopper hopper)) return;
         Inventory inventory = hopper.getInventory();
         ItemStack original = item.getItemStack().clone();
@@ -81,6 +83,22 @@ public final class LavaDupe implements Listener {
         event.setCancelled(true);
         inventory.addItem(output);
         plugin.getServer().getScheduler().runTask(plugin, item::remove);
+    }
+
+    /**
+     * Finds the first non-air block below the lava source. It must be a hopper
+     * and its vertical block distance from the lava source must meet the configured minimum.
+     * A distance of 3 means exactly two air blocks can fit between lava and hopper.
+     */
+    private Block findHopperBelow(Block lava) {
+        int availableDepth = lava.getY() - lava.getWorld().getMinHeight();
+        for (int distance = 1; distance <= availableDepth; distance++) {
+            Block candidate = lava.getRelative(0, -distance, 0);
+            if (candidate.getType().isAir()) continue;
+            if (candidate.getType() != Material.HOPPER || distance < minimumDistance) return null;
+            return candidate;
+        }
+        return null;
     }
 
     private int maxAdditionalFit(Inventory inventory, ItemStack stack) {

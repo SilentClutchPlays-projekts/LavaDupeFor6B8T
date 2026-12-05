@@ -27,7 +27,7 @@ You can also start the workflow manually from GitHub Actions using **Run workflo
 3. Start the server once to create `plugins/SigmaClutchServerPlugin/`.
 4. Stop the server before editing JSON configuration.
 5. Edit `config.json` and files in `configs/`.
-6. Restart the server.
+6. Restart the server, or use the OP-only `/SigmaClutchServerPlugin restart` command after installing a version that includes the admin command.
 
 Do not use the Java 21 or Java 25 artifact on a Java 17 runtime.
 
@@ -37,7 +37,24 @@ Only Lava Dupe is enabled by default. Crafting Dupe, Item Frame Dupe, Dropped It
 
 ### Lava Dupe
 
-The current implemented layout is a lava block with an air block directly below it and a hopper directly below that air block. An item entity must receive a LAVA damage event while inside the lava block. On a successful attempt, the original stack plus the permitted extra amount is inserted into the hopper and the dropped entity is consumed. If the hopper cannot fit the complete output, the attempt is not performed.
+The item must receive a LAVA damage event while inside a **source lava block**. Directly below the lava, the first non-air block must be a hopper; all blocks between them must be air. Configure the minimum vertical block distance in `configs/lava_dupe_config.json` using `minimum_lava_to_hopper_distance`. The default is `3`, which allows two air blocks between the lava source and hopper. Larger values require a larger air gap. The minimum is clamped to 2–64 blocks. On a successful attempt, the original stack plus the permitted extra amount is inserted into the hopper and the dropped entity is consumed. If the hopper cannot fit the complete output, the attempt is not performed.
+
+### Operator commands
+
+The root command is `/SigmaClutchServerPlugin`; the short alias is `/scsp`. Player senders must be server operators (OP). The console may also execute the commands.
+
+| Command | Description |
+|---|---|
+| `/SigmaClutchServerPlugin help` | Show available commands |
+| `/SigmaClutchServerPlugin restart` | Rebuild/re-register runtime modules from the current JSON configs |
+| `/SigmaClutchServerPlugin reload` | Reload JSON configs and runtime modules |
+| `/SigmaClutchServerPlugin status` | Show enabled/disabled states |
+| `/SigmaClutchServerPlugin enable <module>` | Enable a module and save `config.json` |
+| `/SigmaClutchServerPlugin disable <module>` | Disable a module and save `config.json` |
+| `/SigmaClutchServerPlugin debug <on|off>` | Change the debug setting and reload |
+| `/SigmaClutchServerPlugin version` | Show plugin and runtime versions |
+
+Module names: `lava`, `crafting`, `item_frame`, `timer`, `audit`, `limits`. The short alias works identically, for example `/scsp status`.
 
 ### Crafting Dupe
 
@@ -66,7 +83,7 @@ Every implemented dupe module calls the same `DupeCoordinator`, which checks the
 ## Security and privacy
 
 - No runtime HTTP requests, webhooks, telemetry, analytics or remote code loading.
-- No hidden commands or permissions; this first release adds no plugin commands.
+- The documented `/SigmaClutchServerPlugin` (alias `/scsp`) administration commands require OP for player senders; console access is supported. The `sigmaclutch.admin` permission defaults to OP.
 - No obfuscated source.
 - Configuration and audit output are stored only under the plugin data folder.
 - Gson is shaded into the plugin JAR to avoid relying on an undeclared server library at runtime. Paper API itself is provided by the server and is not bundled.

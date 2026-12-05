@@ -4,3 +4,14 @@ main: ee.silentclutch.sigmaclutch.SigmaClutchServerPlugin
 api-version: '1.20'
 authors: [SilentClutchPlays]
 description: Modular dupe mechanics, central anti-dupe checks, audit logging and optional item timers.
+commands:
+  sigmaclutchserverplugin:
+    description: Operator administration for SigmaClutchServerPlugin.
+    usage: /SigmaClutchServerPlugin <help|restart|reload|status|enable|disable|debug|version>
+    aliases: [scsp]
+    permission: sigmaclutch.admin
+    permission-message: You must be a server operator to use this command.
+permissions:
+  sigmaclutch.admin:
+    description: Allows operator administration of SigmaClutchServerPlugin.
+    default: op
