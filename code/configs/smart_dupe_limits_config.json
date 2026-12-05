@@ -1,9 +1,9 @@
 {
   "config_version": 1,
-  "enabled": true,
+  "enabled": false,
   "per_player_items": 100,
   "global_items": 1000,
-  "max_items_per_event": 64,
+  "max_items_per_event": 99,
   "window_seconds": 60,
   "module_cooldown_ms": 1000,
   "module_cooldowns_ms": {
