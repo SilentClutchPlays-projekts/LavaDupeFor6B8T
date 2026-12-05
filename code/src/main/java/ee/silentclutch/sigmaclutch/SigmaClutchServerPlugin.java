@@ -279,7 +279,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
           "plugin": { "enabled": true, "debug": false },
           "global_anti_dupe": {
             "enabled": true,
-            "blocked_items": ["BEDROCK", "COMMAND_BLOCK"],
+            "blocked_items": [],
             "check_shulkers": true
           },
           "dupes": {

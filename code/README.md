@@ -78,7 +78,7 @@ When enabled, partial remaining allowance is honored: if a request is for 10 ext
 
 ## Central protections
 
-Every implemented dupe module calls the same `DupeCoordinator`, which checks the shared `AntiDupeService` before applying chance and Smart Dupe Limits. The global blocked-item list and container/shulker protection are in `config.json`. Each dupe config supports only a local `blocked_items` blacklist. All materials are allowed by default unless blocked by the global or relevant module blacklist. There is no whitelist. Existing `allowed_items` keys are removed from module configs on startup.
+Every implemented dupe module calls the same `DupeCoordinator`, which checks the shared `AntiDupeService` before applying chance and Smart Dupe Limits. The global blocked-item list defaults to empty, so every material is allowed unless the owner adds it to `global_anti_dupe.blocked_items`. Container/shulker protection remains a separate configurable safety check in `config.json`. Each dupe config supports only a local `blocked_items` blacklist. All materials are allowed by default unless blocked by the global or relevant module blacklist. There is no whitelist. Existing `allowed_items` keys are removed from module configs on startup.
 
 ## Security and privacy
 

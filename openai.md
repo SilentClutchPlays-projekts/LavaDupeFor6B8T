@@ -148,10 +148,7 @@ Illustrative structure (not final schema):
   },
   "global_anti_dupe": {
     "enabled": true,
-    "blocked_items": [
-      "BEDROCK",
-      "COMMAND_BLOCK"
-    ],
+    "blocked_items": [],
     "check_shulkers": true
   },
   "dupes": {
@@ -187,7 +184,7 @@ Illustrative structure (not final schema):
 }
 ```
 
-The example blocked items are placeholders only; do not assume they are the final list.
+The global blacklist defaults to an empty list: every material is allowed by default. The owner adds materials to the blacklist explicitly. Shulker/container protection remains a separate toggle.
 
 ### 3.2 Per-module config files
 
@@ -531,3 +528,6 @@ Each successful job is configured to upload its target-specific JAR as a workflo
 - Default click idle timeout is 20 ticks (1 second), replacing the old 5-tick default. Existing configs migrate old default 5 to 20.
 - Debug mode logs tracked drops, accepted/ignored output clicks, session completion and rejection reasons.
 - This is a code-side reliability improvement, not in-game verification; user testing remains required.
+
+
+The global default blacklist was changed to an empty list on 2026-12-05, so no material types are blocked by default. The separate `check_shulkers` safety toggle remains enabled unless the owner disables it.
