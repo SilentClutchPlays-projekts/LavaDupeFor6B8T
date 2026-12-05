@@ -51,9 +51,9 @@ public final class CraftingDupe implements Listener {
     public void onDrop(PlayerDropItemEvent event) {
         Item dropped = event.getItemDrop();
         UUID playerId = event.getPlayer().getUniqueId();
-        dropped.setPickupDelay(Math.max(dropped.getPickupDelay(), 20 * 16));
+        dropped.setPickupDelay(Math.max(dropped.getPickupDelay(), 20 * 8));
 
-        Session session = new Session(dropped.getUniqueId(), System.currentTimeMillis() + 15_000L, 0, 0L);
+        Session session = new Session(dropped.getUniqueId(), System.currentTimeMillis() + 8_000L, 0, 0L);
         Session previous = sessions.put(playerId, session);
         if (previous != null) releaseSession(previous);
         debug("Started crafting session for " + event.getPlayer().getName() + "; item="
@@ -66,7 +66,7 @@ public final class CraftingDupe implements Listener {
                 releaseSession(current);
                 debug("Crafting session expired after " + current.clicks() + " clicks; pickup restored.");
             }
-        }, 300L);
+        }, 160L);
     }
 
     @EventHandler
