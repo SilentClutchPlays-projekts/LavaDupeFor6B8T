@@ -4,15 +4,15 @@ Modular Paper plugin for the 6b8t project. Java source, Maven build and runtime 
 
 ## Build targets
 
-Run the matching command from this directory:
+Run the matching command from this directory (the checked-in Maven settings use a Google-hosted Maven Central mirror to reduce transient Central rate-limit failures):
 
 | Target | Java | Maven command | Status goal |
 |---|---:|---|---|
-| Paper 1.20.1 | 17 | `mvn -B clean verify` | Primary target |
-| Paper 1.21.11 | 21 | `mvn -B -Ppaper-1.21.11 clean verify` | Supported target |
-| Paper 26.3 | 25 | `mvn -B -Ppaper-26.3 clean verify` | Experimental Paper alpha target |
+| Paper 1.20.1 | 17 | `mvn -s .mvn/settings.xml -B clean verify` | Primary target |
+| Paper 1.21.11 | 21 | `mvn -s .mvn/settings.xml -B -Ppaper-1.21.11 clean verify` | Supported target |
+| Paper 26.3 | 25 | `mvn -s .mvn/settings.xml -B -Ppaper-26.3 clean verify` | Experimental Paper alpha target |
 
-Paper 26.3 is currently an alpha API line; its artifact is pinned in the build profile so the CI result is reproducible. Compatibility is not guaranteed. Each target produces a separately named JAR in `target/`.
+Paper 26.3 is an experimental API line. Its Maven version range follows PaperMC's documented 26.3 dependency format and resolves an available published build; this can move as new builds are published. Compatibility is not guaranteed. Maven Shade Plugin 3.6.2 is used to handle Java 25 class files. Each target produces a separately named JAR in `target/`.
 
 ## GitHub Actions
 

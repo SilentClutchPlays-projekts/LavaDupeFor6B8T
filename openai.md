@@ -489,7 +489,7 @@ The user explicitly authorized implementation on 2026-12-05. The first implement
 These are the first code interpretations needed to make progress while some earlier gameplay questions remain open. They must be verified on a private test server and can be revised after the user tests them:
 
 - Lava Dupe currently interprets the setup as a lava block directly above one air block, with a hopper directly below that air block. A successful event inserts the original amount plus an equal permitted extra amount into the hopper.
-- Crafting Dupe currently tracks a player's dropped item and counts clicks on a matching crafting result within the configured range. At the configured threshold it converts the dropped stack into an inventory stack with extra items, capped at 99. This is an initial configurable interpretation, not a confirmed reproduction of the reference exploit.
+- Crafting Dupe currently tracks a player's dropped item and counts matching crafting-result clicks within the configured range. It accepts a configurable minimum/maximum click burst (initially 3–5 clicks), waits a short configurable settle delay, then converts the dropped stack into an inventory stack with extra items based on the actual click count, capped at 99. Normal crafting clicks are not cancelled. This is an initial configurable interpretation, not a confirmed reproduction of the reference exploit.
 - Item Frame Dupe currently triggers when an item frame is broken by an entity. `extra_copies` means copies added in addition to the normal vanilla framed-item drop. Both choices remain subject to user review.
 - Smart Dupe Limits initial sample values are 100 extra items per player per 60-second window, 1000 extra items server-wide per 60-second window, 64 extra items per event, and 1000 ms cooldowns per module. The feature remains disabled by default; the values are editable and are not yet user-approved production defaults.
 - The initial global blocked-item list is only a conservative sample (`BEDROCK`, `COMMAND_BLOCK`); the final list remains open.
@@ -508,5 +508,6 @@ Each successful job is configured to upload its target-specific JAR as a workflo
 ### Current verification status
 
 - Source files and build workflow have been committed.
-- No successful GitHub Actions run or in-game test has yet been confirmed in this conversation.
-- Do not call the plugin compiled, fully working, or gameplay-tested until actual build/test results have been inspected.
+- GitHub Actions run #7 successfully built and tested the Paper 1.20.1 / Java 17 and Paper 1.21.11 / Java 21 targets and uploaded both JAR artifacts.
+- A later run also successfully built and uploaded both stable-target JARs after the Maven Central mirror was added. The 26.3 / Java 25 build's source compilation succeeded, but shading failed on Java 25 bytecode with Shade Plugin 3.6.0; Shade Plugin 3.6.2 is now configured and the follow-up run is pending.
+- No in-game test has been performed. Do not call the plugin fully working or gameplay-tested until private Paper servers have verified the mechanics.

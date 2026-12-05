@@ -127,8 +127,10 @@ public final class SigmaClutchServerPlugin extends JavaPlugin {
         {
           "config_version": 1,
           "chance": 100,
-          "required_clicks": 3,
+          "min_clicks": 3,
+          "max_clicks": 5,
           "extra_items_per_click": 1,
+          "settle_delay_ticks": 5,
           "max_result_stack": 99,
           "dropped_item_range": 4.0,
           "blocked_items": [],
