@@ -1,5 +1,4 @@
 package ee.silentclutch.sigmaclutch;
-
 import com.google.gson.JsonObject;
 import ee.silentclutch.sigmaclutch.config.JsonFiles;
 import ee.silentclutch.sigmaclutch.core.AntiDupeService;
@@ -18,17 +17,14 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
 public final class SigmaClutchServerPlugin extends JavaPlugin implements CommandExecutor, TabCompleter {
     private DroppedItemTimer droppedItemTimer;
     private DupeAudit audit;
     private JsonObject mainConfig;
-
     @Override
     public void onEnable() {
         mainConfig = JsonFiles.load(this, "config.json", DEFAULT_MAIN_CONFIG);
@@ -37,7 +33,6 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             Bukkit.getPluginManager().disablePlugin(this);
             return;
         }
-
         if (getCommand("sigmaclutchserverplugin") == null) {
             getLogger().severe("Admin command is missing from plugin.yml; disabling plugin.");
             Bukkit.getPluginManager().disablePlugin(this);
@@ -45,30 +40,24 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         }
         getCommand("sigmaclutchserverplugin").setExecutor(this);
         getCommand("sigmaclutchserverplugin").setTabCompleter(this);
-
         getLogger().info("Starting on Minecraft " + Bukkit.getMinecraftVersion()
                 + " / Java " + Runtime.version().feature() + ".");
         initializeModules();
         getLogger().info("SigmaClutchServerPlugin startup complete. No outbound network calls are made by the plugin.");
     }
-
     private void initializeModules() {
         JsonObject pluginSettings = object(mainConfig, "plugin");
         boolean debug = JsonFiles.bool(pluginSettings, "debug", false);
-
         AntiDupeService antiDupe = new AntiDupeService(this, object(mainConfig, "global_anti_dupe"));
         JsonObject features = object(mainConfig, "features");
         JsonObject dupes = object(mainConfig, "dupes");
-
         boolean auditEnabled = featureEnabled(features, "dupe_audit", false);
         JsonObject auditConfig = JsonFiles.load(this, "configs/dupe_audit_config.json", AUDIT_CONFIG);
         audit = new DupeAudit(this, auditConfig, auditEnabled);
-
         boolean limitsEnabled = featureEnabled(features, "smart_dupe_limits", false);
         JsonObject limitsConfig = JsonFiles.load(this, "configs/smart_dupe_limits_config.json", LIMITS_CONFIG);
         SmartDupeLimits limits = new SmartDupeLimits(limitsConfig, limitsEnabled);
         DupeCoordinator coordinator = new DupeCoordinator(antiDupe, limits, audit);
-
         // Generate optional configs on first startup and safely add newly introduced defaults.
         JsonObject lavaConfig = JsonFiles.load(this, "configs/lava_dupe_config.json", LAVA_CONFIG);
         if (!lavaConfig.has("minimum_lava_to_hopper_distance")) {
@@ -76,15 +65,18 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             saveConfig("configs/lava_dupe_config.json", lavaConfig);
         }
         JsonObject craftingConfig = JsonFiles.load(this, "configs/crafting_dupe_config.json", CRAFTING_CONFIG);
+        migrateCraftingClickWindow(craftingConfig);
+        removeLegacyWhitelist(lavaConfig, "configs/lava_dupe_config.json");
+        removeLegacyWhitelist(craftingConfig, "configs/crafting_dupe_config.json");
         JsonObject itemFrameConfig = JsonFiles.load(this, "configs/item_frame_dupe_config.json", ITEM_FRAME_CONFIG);
+        removeLegacyWhitelist(itemFrameConfig, "configs/item_frame_dupe_config.json");
         JsonObject timerConfig = JsonFiles.load(this, "configs/dropped_item_timer_config.json", TIMER_CONFIG);
-
         if (moduleEnabled(dupes, "lava", true)) {
             Bukkit.getPluginManager().registerEvents(new LavaDupe(this, coordinator, lavaConfig), this);
             getLogger().info("Lava Dupe enabled.");
         } else if (debug) getLogger().info("Lava Dupe disabled by config.");
         if (moduleEnabled(dupes, "crafting", false)) {
-            Bukkit.getPluginManager().registerEvents(new CraftingDupe(this, coordinator, craftingConfig), this);
+            Bukkit.getPluginManager().registerEvents(new CraftingDupe(this, coordinator, craftingConfig, debug), this);
             getLogger().info("Crafting Dupe enabled.");
         } else if (debug) getLogger().info("Crafting Dupe disabled by config.");
         if (moduleEnabled(dupes, "item_frame", false)) {
@@ -96,12 +88,10 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             Bukkit.getPluginManager().registerEvents(droppedItemTimer, this);
             getLogger().info("Dropped Item Timer enabled.");
         } else if (debug) getLogger().info("Dropped Item Timer disabled by config.");
-
         if (audit.isEnabled()) getLogger().info("Dupe Audit enabled.");
         if (limits.isEnabled()) getLogger().info("Smart Dupe Limits enabled.");
         if (debug) getLogger().info("Debug logging is enabled.");
     }
-
     private void stopRuntimeModules() {
         HandlerList.unregisterAll(this);
         Bukkit.getScheduler().cancelTasks(this);
@@ -114,7 +104,6 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             audit = null;
         }
     }
-
     private void reloadPluginConfiguration(CommandSender sender, boolean restartLabel) {
         JsonObject reloaded = JsonFiles.load(this, "config.json", DEFAULT_MAIN_CONFIG);
         if (!JsonFiles.bool(object(reloaded, "plugin"), "enabled", true)) {
@@ -122,31 +111,26 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             Bukkit.getScheduler().runTask(this, () -> Bukkit.getPluginManager().disablePlugin(this));
             return;
         }
-
         stopRuntimeModules();
         mainConfig = reloaded;
         initializeModules();
         sender.sendMessage("§aSigmaClutchServerPlugin " + (restartLabel ? "restarted" : "configuration reloaded") + ".");
         getLogger().info("Runtime modules were " + (restartLabel ? "restarted" : "reloaded") + " by " + sender.getName() + ".");
     }
-
     @Override
     public void onDisable() {
         stopRuntimeModules();
     }
-
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (sender instanceof Player player && !player.isOp()) {
             sender.sendMessage("§cOnly server operators (OP) can use this command.");
             return true;
         }
-
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             sendHelp(sender, label);
             return true;
         }
-
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "restart" -> reloadPluginConfiguration(sender, true);
             case "reload" -> reloadPluginConfiguration(sender, false);
@@ -174,14 +158,12 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         }
         return true;
     }
-
     private void setModule(CommandSender sender, String input, boolean enabled) {
         String module = normalizeModule(input);
         if (module == null) {
             sender.sendMessage("§cUnknown module. Use: lava, crafting, item_frame, timer, audit, limits.");
             return;
         }
-
         String parentName = switch (module) {
             case "lava", "crafting", "item_frame" -> "dupes";
             default -> "features";
@@ -197,13 +179,11 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         entry.addProperty("enabled", enabled);
         parent.add(key, entry);
         mainConfig.add(parentName, parent);
-
         if (saveMainConfig()) {
             sender.sendMessage("§a" + module + " " + (enabled ? "enabled" : "disabled") + ".");
             reloadPluginConfiguration(sender, false);
         }
     }
-
     private String normalizeModule(String value) {
         return switch (value.toLowerCase(Locale.ROOT).replace('-', '_')) {
             case "lava" -> "lava";
@@ -215,7 +195,6 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             default -> null;
         };
     }
-
     private void sendStatus(CommandSender sender) {
         JsonObject dupes = object(mainConfig, "dupes");
         JsonObject features = object(mainConfig, "features");
@@ -228,11 +207,9 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         sender.sendMessage("§eSmart Dupe Limits: " + state(featureEnabled(features, "smart_dupe_limits", false)));
         sender.sendMessage("§eDebug: " + state(JsonFiles.bool(object(mainConfig, "plugin"), "debug", false)));
     }
-
     private String state(boolean enabled) {
         return enabled ? "§aON" : "§cOFF";
     }
-
     private void sendHelp(CommandSender sender, String label) {
         sender.sendMessage("§6SigmaClutchServerPlugin admin commands (OP only):");
         sender.sendMessage("§e/" + label + " restart §7- restart/re-register plugin modules");
@@ -244,7 +221,6 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         sender.sendMessage("§e/" + label + " version §7- show plugin/runtime version");
         sender.sendMessage("§7Modules: lava, crafting, item_frame, timer, audit, limits");
     }
-
     private boolean saveMainConfig() {
         try {
             JsonFiles.save(this, "config.json", mainConfig);
@@ -254,15 +230,24 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
             return false;
         }
     }
-
     private void saveConfig(String path, JsonObject config) {
-        try {
-            JsonFiles.save(this, path, config);
-        } catch (IOException ex) {
-            getLogger().warning("Could not update " + path + ": " + ex.getMessage());
+        try { JsonFiles.save(this, path, config); }
+        catch (IOException ex) { getLogger().warning("Could not update " + path + ": " + ex.getMessage()); }
+    }
+    private void removeLegacyWhitelist(JsonObject config, String path) {
+            saveConfig(path, config);
+            getLogger().info("Removed obsolete allowed_items from " + path + "; all materials are allowed unless blacklisted.");
         }
     }
-
+    private void migrateCraftingClickWindow(JsonObject config) {
+        if (config.has("click_idle_timeout_ticks")) return;
+        int previous = JsonFiles.integer(config, "settle_delay_ticks", 20, 1, 100);
+        int migrated = previous == 5 ? 20 : previous;
+        config.addProperty("click_idle_timeout_ticks", migrated);
+        config.remove("settle_delay_ticks");
+        saveConfig("configs/crafting_dupe_config.json", config);
+        getLogger().info("Crafting Dupe click idle timeout: " + migrated + " ticks.");
+    }
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (sender instanceof Player player && !player.isOp()) return List.of();
@@ -273,26 +258,21 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         if (args.length == 2 && args[0].equalsIgnoreCase("debug")) return matching(List.of("on", "off"), args[1]);
         return List.of();
     }
-
     private List<String> matching(List<String> values, String prefix) {
         List<String> result = new ArrayList<>();
         for (String value : values) if (value.startsWith(prefix.toLowerCase(Locale.ROOT))) result.add(value);
         return result;
     }
-
     private boolean moduleEnabled(JsonObject parent, String key, boolean fallback) {
         return JsonFiles.bool(object(parent, key), "enabled", fallback);
     }
-
     private boolean featureEnabled(JsonObject parent, String key, boolean fallback) {
         return JsonFiles.bool(object(parent, key), "enabled", fallback);
     }
-
     private JsonObject object(JsonObject parent, String key) {
         if (parent != null && parent.has(key) && parent.get(key).isJsonObject()) return parent.getAsJsonObject(key);
         return new JsonObject();
     }
-
     private static final String DEFAULT_MAIN_CONFIG = """
         {
           "config_version": 1,
@@ -314,14 +294,12 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
           }
         }
         """;
-
     private static final String LAVA_CONFIG = """
         {
           "config_version": 1,
           "chance": 100,
           "minimum_lava_to_hopper_distance": 3,
-          "blocked_items": [],
-          "allowed_items": []
+          "blocked_items": []
         }
         """;
     private static final String CRAFTING_CONFIG = """
@@ -331,11 +309,10 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
           "min_clicks": 3,
           "max_clicks": 5,
           "extra_items_per_click": 1,
-          "settle_delay_ticks": 5,
+          "click_idle_timeout_ticks": 20,
           "max_result_stack": 99,
           "dropped_item_range": 4.0,
-          "blocked_items": [],
-          "allowed_items": []
+          "blocked_items": []
         }
         """;
     private static final String ITEM_FRAME_CONFIG = """
@@ -343,8 +320,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
           "config_version": 1,
           "chance": 100,
           "extra_copies": 1,
-          "blocked_items": [],
-          "allowed_items": []
+          "blocked_items": []
         }
         """;
     private static final String TIMER_CONFIG = """

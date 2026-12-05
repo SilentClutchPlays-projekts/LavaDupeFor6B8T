@@ -1,13 +1,9 @@
 package ee.silentclutch.sigmaclutch.core;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import ee.silentclutch.sigmaclutch.features.DupeAudit;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.Locale;
-import java.util.Set;
-import java.util.HashSet;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -48,25 +44,12 @@ public final class DupeCoordinator {
     private String localDenialReason(JsonObject config, ItemStack item) {
         if (config == null) return null;
         String material = item.getType().name();
-        Set<String> blocked = materialSet(config, "blocked_items");
-        if (blocked.contains(material)) return "module-local blacklist: " + material;
-        Set<String> allowed = materialSet(config, "allowed_items");
-        if (!allowed.isEmpty() && !allowed.contains(material)) return "not present in module-local allowed_items";
-        return null;
-    }
-
-    private Set<String> materialSet(JsonObject config, String key) {
-        Set<String> values = new HashSet<>();
-        if (!config.has(key) || !config.get(key).isJsonArray()) return values;
-        JsonArray array = config.getAsJsonArray(key);
-        for (var element : array) {
+        if (!config.has("blocked_items") || !config.get("blocked_items").isJsonArray()) return null;
+        for (var element : config.getAsJsonArray("blocked_items")) {
             try {
-                String value = element.getAsString().trim().toUpperCase(Locale.ROOT);
-                if (!value.isEmpty()) values.add(value);
-            } catch (RuntimeException ignored) {
-                // Invalid optional item entries are ignored safely.
-            }
+                if (material.equals(element.getAsString().trim().toUpperCase(java.util.Locale.ROOT))) return "module-local blacklist: " + material;
+            } catch (RuntimeException ignored) { }
         }
-        return values;
+        return null;
     }
 }

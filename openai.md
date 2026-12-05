@@ -201,7 +201,7 @@ The dropped-item timer has its own independent file:
 
 - `configs/dropped_item_timer_config.json`
 
-Each module should have detailed, independent settings, including its own local item blacklist/whitelist and optional module-specific shulker checks if the final design calls for them.
+Each module should have detailed, independent settings, including its own local item blacklist only and optional module-specific shulker checks if the final design calls for them.
 
 ### 3.3 Chance behavior
 
@@ -263,7 +263,7 @@ Potential settings to plan for (final list to be agreed):
 - Chance.
 - Allowed/blocked worlds.
 - Allowed/blocked regions.
-- Item whitelist/blacklist.
+- Item blacklist only.
 - Hopper detection/range.
 - Required lava and air-block arrangement.
 - Per-player cooldown.
@@ -291,7 +291,7 @@ Potential settings to plan for:
 - Stack growth per click or a configurable click-to-stack curve.
 - Maximum resulting stack size, hard-capped at 99.
 - Recipe/material restrictions.
-- Item whitelist/blacklist.
+- Item blacklist only.
 - Per-player cooldown.
 - World/region restrictions.
 - Debug logs.
@@ -313,7 +313,7 @@ Potential settings to plan for:
 - Module enabled.
 - Chance.
 - Number of copies produced.
-- Item whitelist/blacklist.
+- Item blacklist only.
 - Global anti-dupe integration.
 - Global shulker check integration.
 - Whether the frame itself is dropped normally.
@@ -489,11 +489,11 @@ The user explicitly authorized implementation on 2026-12-05. The first implement
 These are the first code interpretations needed to make progress while some earlier gameplay questions remain open. They must be verified on a private test server and can be revised after the user tests them:
 
 - Lava Dupe currently interprets the setup as a lava block directly above one air block, with a hopper directly below that air block. A successful event inserts the original amount plus an equal permitted extra amount into the hopper.
-- Crafting Dupe currently tracks a player's dropped item and counts matching crafting-result clicks within the configured range. It accepts a configurable minimum/maximum click burst (initially 3–5 clicks), waits a short configurable settle delay, then converts the dropped stack into an inventory stack with extra items based on the actual click count, capped at 99. Normal crafting clicks are not cancelled. This is an initial configurable interpretation, not a confirmed reproduction of the reference exploit.
+- Crafting Dupe currently tracks a player's dropped item and counts matching crafting-result clicks within the configured range. It accepts a configurable minimum/maximum click burst (initially 3–5 clicks), waits for a configurable click idle timeout, then converts the dropped stack into an inventory stack with extra items based on the actual click count, capped at 99. Normal crafting clicks are not cancelled. This is an initial configurable interpretation, not a confirmed reproduction of the reference exploit.
 - Item Frame Dupe currently triggers when an item frame is broken by an entity. `extra_copies` means copies added in addition to the normal vanilla framed-item drop. Both choices remain subject to user review.
 - Smart Dupe Limits initial sample values are 100 extra items per player per 60-second window, 1000 extra items server-wide per 60-second window, 64 extra items per event, and 1000 ms cooldowns per module. The feature remains disabled by default; the values are editable and are not yet user-approved production defaults.
 - The initial global blocked-item list is only a conservative sample (`BEDROCK`, `COMMAND_BLOCK`); the final list remains open.
-- Each dupe config now supports a local `blocked_items` list and optional `allowed_items` whitelist. These module-level rules add restrictions after the central global AntiDupeService check and cannot override a global denial.
+- Each dupe config supports only a local `blocked_items` blacklist. All materials are allowed by default unless blocked by the global or relevant module blacklist. Existing `allowed_items` keys are removed during startup migration.
 - The timer stores expiry metadata on the item entity so remaining time survives chunk unload/reload; the timer scans already-loaded items and handles newly loaded chunks. The non-antitimerexploit fallback keeps the target entity's existing timer; the anti-exploit mode applies the shortest remaining expiry after a successful merge.
 
 ### GitHub Actions build workflow
@@ -514,3 +514,20 @@ Each successful job is configured to upload its target-specific JAR as a workflo
   - Paper 26.3 / Java 25 — Maven verify passed; 4 tests passed (experimental target).
 - The 26.3 build uses Shade Plugin 3.6.2 to handle Java 25 class-file major version 69.
 - **No in-game test has been performed.** CI verifies compilation and unit tests, not the live gameplay behavior of the dupe mechanics. Do not call the plugin fully gameplay-tested until private Paper servers have verified the mechanics.
+
+
+## 13. Blacklist-only item filtering policy (2026-12-05)
+
+- All Minecraft materials are allowed by default.
+- The global `global_anti_dupe.blocked_items` list blocks listed materials for every dupe module while the global anti-dupe filter is enabled.
+- Each dupe's local `blocked_items` list may add module-specific denials and cannot override the global blacklist.
+- No whitelist or `allowed_items` behavior is supported. Existing `allowed_items` keys are removed from module JSON files during startup migration.
+
+## 14. Crafting Dupe reliability update (2026-12-05)
+
+- User reports Crafting Dupe still fails on Paper 1.20.1 / Java 17, while Dropped Item Timer works.
+- Detect crafting output using raw view slot 0 in both player crafting and workbench inventories.
+- Apply a short pickup delay to the dropped source item so it remains present during the click burst.
+- Default click idle timeout is 20 ticks (1 second), replacing the old 5-tick default. Existing configs migrate old default 5 to 20.
+- Debug mode logs tracked drops, accepted/ignored output clicks, session completion and rejection reasons.
+- This is a code-side reliability improvement, not in-game verification; user testing remains required.

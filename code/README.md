@@ -58,7 +58,7 @@ Module names: `lava`, `crafting`, `item_frame`, `timer`, `audit`, `limits`. The 
 
 ### Crafting Dupe
 
-This is a configurable first implementation of the written mechanic, not a claim that it reproduces an undocumented server-specific exploit exactly. A player drops an item, then clicks a matching crafting result while the dropped item is nearby. After `required_clicks`, the dropped stack is converted into an inventory stack with extra items based on click count. The result is capped at 99. The recipe result and dropped item must have the same material type.
+This is a configurable first implementation of the written mechanic, not a claim that it reproduces an undocumented server-specific exploit exactly. A player drops an item, then clicks a matching crafting output in either the 2×2 player crafting grid or 3×3 crafting table while the dropped item is nearby. The output slot is detected using raw view slot 0. The source entity receives a short pickup delay so it remains present during the click sequence. After at least `min_clicks` qualifying clicks, the plugin waits for `click_idle_timeout_ticks` ticks without another qualifying click, then converts the dropped stack into an inventory stack with extra items based on click count. The result is capped at 99. The recipe result and dropped item must have the same material type. With `plugin.debug` enabled, the console logs accepted clicks and reasons for ignored attempts. The default idle timeout is 20 ticks (1 second).
 
 ### Item Frame Dupe
 
@@ -78,7 +78,7 @@ When enabled, partial remaining allowance is honored: if a request is for 10 ext
 
 ## Central protections
 
-Every implemented dupe module calls the same `DupeCoordinator`, which checks the shared `AntiDupeService` before applying chance and Smart Dupe Limits. The global blocked-item list and container/shulker protection are in `config.json`. Each module config also supports `blocked_items` and an optional `allowed_items` whitelist. These local rules can only add restrictions and cannot override global denials.
+Every implemented dupe module calls the same `DupeCoordinator`, which checks the shared `AntiDupeService` before applying chance and Smart Dupe Limits. The global blocked-item list and container/shulker protection are in `config.json`. Each dupe config supports only a local `blocked_items` blacklist. All materials are allowed by default unless blocked by the global or relevant module blacklist. There is no whitelist. Existing `allowed_items` keys are removed from module configs on startup.
 
 ## Security and privacy
 
