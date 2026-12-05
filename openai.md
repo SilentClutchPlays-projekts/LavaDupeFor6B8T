@@ -574,7 +574,7 @@ The user clarified that the prior implementations still did not work in their Pa
 - The crafted recipe output does not need to match the dropped item material; crafting is only the trigger.
 - Preserve the 99 count by inserting directly into an empty player inventory slot. Do not use `Inventory.addItem()` for this overstack because the Bukkit inventory helper splits oversized stacks at the material maximum.
 - Do not attach custom item metadata to the returned item; it must remain the ordinary material and be compatible with legitimate items of that material.
-- Keep the dropped source entity unavailable for pickup for the session duration. Use Bukkit's `CraftItemEvent`, not a generic inventory click event, to detect actual recipe crafts. The API describes it as firing when a recipe item is completed in a crafting matrix.
+- Keep the dropped source entity unavailable for pickup for an 8-second session (shorter than the optional default 10-second dropped-item timer). On session expiry or any failed/denied attempt, restore pickup immediately so the item is not left stuck. Use Bukkit's `CraftItemEvent`, not a generic inventory click event, to detect actual recipe crafts. The API describes it as firing when a recipe item is completed in a crafting matrix.
 - If the inventory has no empty slot, drop the exact 99-count stack at the player's feet rather than splitting or deleting it.
 
 Lava Dupe reliability:
