@@ -49,7 +49,7 @@ When an item frame containing an item is broken by an entity, the plugin schedul
 
 ### Dropped Item Timer
 
-The default lifetime is 10 seconds. `name_template` uses the `{time}` placeholder; default `{time}s` renders as `10s`. If an item already has a custom name, that name is appended to the timer label and restored when the timer shuts down. When `antitimerexploit` is enabled, a successful merge inherits the earliest expiry among its tracked inputs.
+The default lifetime is 10 seconds. `name_template` uses the `{time}` placeholder; default `{time}s` renders as `10s`. If an item already has a custom name, that name is appended to the timer label and restored when the timer shuts down. Expiry is stored on the item entity, so it survives chunk unload/reload; one shared scheduler updates tracked items and newly loaded chunks are scanned. When `antitimerexploit` is enabled, a successful merge inherits the earliest expiry among its tracked inputs.
 
 ### Dupe Audit
 

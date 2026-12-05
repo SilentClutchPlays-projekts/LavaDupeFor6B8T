@@ -3,6 +3,7 @@ package ee.silentclutch.sigmaclutch.features;
 import com.google.gson.JsonObject;
 import ee.silentclutch.sigmaclutch.config.JsonFiles;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
@@ -10,6 +11,10 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashMap;
@@ -33,6 +38,9 @@ public final class DroppedItemTimer implements Listener {
     private final int lifetimeSeconds;
     private final String template;
     private final boolean antiTimerExploit;
+    private final NamespacedKey expiryKey;
+    private final NamespacedKey originalNameKey;
+    private final NamespacedKey originalVisibleKey;
     private final Map<UUID, Entry> tracked = new HashMap<>();
 
     public DroppedItemTimer(JavaPlugin plugin, JsonObject config) {
@@ -45,15 +53,34 @@ public final class DroppedItemTimer implements Listener {
         }
         this.template = configured;
         this.antiTimerExploit = JsonFiles.bool(config, "antitimerexploit", true);
+        this.expiryKey = new NamespacedKey(plugin, "item_timer_expiry");
+        this.originalNameKey = new NamespacedKey(plugin, "item_timer_original_name");
+        this.originalVisibleKey = new NamespacedKey(plugin, "item_timer_original_visible");
+
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            for (org.bukkit.World world : plugin.getServer().getWorlds()) {
+                for (Entity entity : world.getEntities()) {
+                    if (entity instanceof Item item) start(item);
+                }
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSpawn(ItemSpawnEvent event) {
         Item item = event.getEntity();
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (item.isValid()) start(item, System.currentTimeMillis() + lifetimeSeconds * 1000L);
+            if (item.isValid()) start(item);
         });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChunkLoad(ChunkLoadEvent event) {
+        Chunk chunk = event.getChunk();
+        for (Entity entity : chunk.getEntities()) {
+            if (entity instanceof Item item) start(item);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -61,25 +88,44 @@ public final class DroppedItemTimer implements Listener {
         Item source = event.getEntity();
         Item target = event.getTarget();
         UUID sourceId = source.getUniqueId();
+        Entry sourceSnapshot = tracked.get(sourceId);
+        if (sourceSnapshot == null) sourceSnapshot = readOrCreateEntry(source);
+        tracked.put(sourceId, sourceSnapshot);
+        Entry finalSourceSnapshot = sourceSnapshot;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             // A later listener may cancel a merge even after this MONITOR callback.
             // Only transfer the timer if the source entity was actually removed.
             if (source.isValid()) return;
-            Entry sourceEntry = tracked.remove(sourceId);
-            Entry targetEntry = tracked.computeIfAbsent(target.getUniqueId(),
-                    ignored -> new Entry(System.currentTimeMillis() + lifetimeSeconds * 1000L,
-                            target.getCustomName(), target.isCustomNameVisible()));
-            if (antiTimerExploit && sourceEntry != null) {
-                targetEntry.expiresAt = Math.min(targetEntry.expiresAt, sourceEntry.expiresAt);
+            tracked.remove(sourceId);
+            Entry targetEntry = tracked.computeIfAbsent(target.getUniqueId(), ignored -> readOrCreateEntry(target));
+            if (antiTimerExploit && finalSourceSnapshot != null) {
+                targetEntry.expiresAt = Math.min(targetEntry.expiresAt, finalSourceSnapshot.expiresAt);
+                target.getPersistentDataContainer().set(expiryKey, PersistentDataType.LONG, targetEntry.expiresAt);
             }
             if (target.isValid()) updateLabel(target, targetEntry);
         });
     }
 
-    private void start(Item item, long expiry) {
-        Entry entry = tracked.computeIfAbsent(item.getUniqueId(),
-                ignored -> new Entry(expiry, item.getCustomName(), item.isCustomNameVisible()));
+    private void start(Item item) {
+        Entry entry = tracked.computeIfAbsent(item.getUniqueId(), ignored -> readOrCreateEntry(item));
         updateLabel(item, entry);
+    }
+
+    private Entry readOrCreateEntry(Item item) {
+        PersistentDataContainer data = item.getPersistentDataContainer();
+        long now = System.currentTimeMillis();
+        Long storedExpiry = data.get(expiryKey, PersistentDataType.LONG);
+        long expiry = storedExpiry == null ? now + lifetimeSeconds * 1000L : storedExpiry;
+        String originalName = data.get(originalNameKey, PersistentDataType.STRING);
+        byte visible = data.getOrDefault(originalVisibleKey, PersistentDataType.BYTE,
+                (byte) (item.isCustomNameVisible() ? 1 : 0));
+        if (storedExpiry == null) {
+            if (item.getCustomName() != null) data.set(originalNameKey, PersistentDataType.STRING, item.getCustomName());
+            data.set(originalVisibleKey, PersistentDataType.BYTE, visible);
+            data.set(expiryKey, PersistentDataType.LONG, expiry);
+            originalName = item.getCustomName();
+        }
+        return new Entry(expiry, originalName, visible == 1);
     }
 
     private void tick() {
@@ -89,6 +135,7 @@ public final class DroppedItemTimer implements Listener {
             Map.Entry<UUID, Entry> mapEntry = iterator.next();
             Entity entity = Bukkit.getEntity(mapEntry.getKey());
             if (!(entity instanceof Item item) || !item.isValid()) {
+                // Persistent expiry data stays on the entity and is restored on chunk load.
                 iterator.remove();
                 continue;
             }
@@ -116,6 +163,10 @@ public final class DroppedItemTimer implements Listener {
             if (entity instanceof Item item && item.isValid()) {
                 item.setCustomName(entry.getValue().originalName);
                 item.setCustomNameVisible(entry.getValue().originalVisible);
+                PersistentDataContainer data = item.getPersistentDataContainer();
+                data.remove(expiryKey);
+                data.remove(originalNameKey);
+                data.remove(originalVisibleKey);
             }
         }
         tracked.clear();
