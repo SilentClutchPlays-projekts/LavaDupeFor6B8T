@@ -1,0 +1,318 @@
+# SigmaClutchServerPlugin — Project Brief for ChatGPT
+
+Last updated: 2026-12-05
+
+## 1. Project overview
+
+Build a Minecraft Paper plugin named **SigmaClutchServerPlugin** for the **6b8t** anarchy server.
+
+- Server platform: Paper
+- Minecraft version: 1.20.1
+- Target Java version: Java 17
+- Build system: Maven
+- Main output: `SigmaClutchServerPlugin.jar`
+- Deliverables: complete Java source code, Maven project, configuration files, README, and compiled JAR.
+- The plugin is being developed for the server owner. The owner must receive the full source code so they can inspect and build it themselves.
+- The previous lava-dupe plugin reportedly contained an unauthorized backdoor. This project must be transparent and must not contain backdoors, hidden commands, telemetry, undisclosed network connections, or code downloaded at runtime.
+
+**Important workflow preference:** Plan the architecture and behavior first. Do not start writing implementation code until the user explicitly says to begin coding.
+
+## 2. Core architecture
+
+The plugin must be modular and extensible. Each feature should have its own Java class/file so adding a new feature does not require rewriting the entire plugin.
+
+Suggested structure (may be refined during planning):
+
+```text
+SigmaClutchServerPlugin/
+├── pom.xml
+├── README.md
+├── openai.md
+├── config.json
+├── configs/
+│   ├── lava_dupe_config.json
+│   ├── crafting_dupe_config.json
+│   └── item_frame_dupe_config.json
+└── src/
+    └── main/
+        ├── java/
+        │   └── .../
+        │       ├── SigmaClutchServerPlugin.java
+        │       ├── core/
+        │       ├── config/
+        │       ├── dupe/
+        │       │   ├── LavaDupe.java
+        │       │   ├── CraftingDupe.java
+        │       │   └── ItemFrameDupe.java
+        │       └── features/
+        │           └── OneFeaturePerJavaFile.java
+        └── resources/
+            └── plugin.yml
+```
+
+Architecture requirements:
+
+- Each dupe is an independent module/class.
+- Each additional plugin feature should be implemented in its own `.java` file where practical.
+- Use shared interfaces/base classes and event registration so modules can be enabled or disabled independently.
+- Keep global configuration separate from per-dupe configuration.
+- Validate configuration values safely at startup.
+- Unknown or invalid settings should produce clear console warnings and safe defaults, not crash the server.
+- Do not silently overwrite an existing user configuration when updating the plugin.
+- Include a configuration version and a safe migration strategy for future updates.
+- Avoid unnecessary dependencies and external services.
+
+## 3. Configuration layout
+
+### 3.1 Main `config.json`
+
+This file controls global settings and which dupe modules are enabled.
+
+Planned global settings:
+
+- Plugin enabled/disabled.
+- Debug logging.
+- Global anti-dupe item toggle.
+- Global anti-dupe item list.
+- Global shulker-container check toggle.
+- Per-dupe module enable toggles.
+- Per-dupe chance values (or references to per-module chance settings).
+- General logging and safety options.
+
+Illustrative structure (not final schema):
+
+```json
+{
+  "config_version": 1,
+  "plugin": {
+    "enabled": true,
+    "debug": false
+  },
+  "global_anti_dupe": {
+    "enabled": true,
+    "blocked_items": [
+      "BEDROCK",
+      "COMMAND_BLOCK"
+    ],
+    "check_shulkers": true
+  },
+  "dupes": {
+    "lava": {
+      "enabled": true,
+      "chance": 100,
+      "config": "configs/lava_dupe_config.json"
+    },
+    "crafting": {
+      "enabled": true,
+      "chance": 100,
+      "config": "configs/crafting_dupe_config.json"
+    },
+    "item_frame": {
+      "enabled": true,
+      "chance": 100,
+      "config": "configs/item_frame_dupe_config.json"
+    }
+  }
+}
+```
+
+The example blocked items are placeholders only; do not assume they are the final list.
+
+### 3.2 Per-dupe config files
+
+Each dupe has its own JSON file in `configs/`:
+
+- `configs/lava_dupe_config.json`
+- `configs/crafting_dupe_config.json`
+- `configs/item_frame_dupe_config.json`
+
+Each module should have detailed, independent settings, including its own local item blacklist/whitelist and optional module-specific shulker checks if the final design calls for them.
+
+### 3.3 Chance behavior
+
+Every dupe module must have a configurable chance value.
+
+- `100` means 100% chance.
+- Values from `0` to `100` represent the configured percentage.
+- Values greater than `100` must be safely clamped/treated as `100`, meaning guaranteed success. They must never cause a crash.
+- Values below `0` should be safely clamped/treated as `0` or rejected with a warning and safe default. Decide consistently during implementation.
+- Chance calculations should be centralized in a shared utility so every dupe uses the same validated behavior.
+- Debug logs should make the effective chance clear.
+
+## 4. Global anti-dupe protections
+
+The main `config.json` should provide a global anti-dupe system so the server owner does not have to repeat the same blocked-item list in every dupe config.
+
+Required global options:
+
+- `enabled`: turns the global anti-dupe item filter on/off.
+- `blocked_items`: list of item types that must not be duplicated by any dupe module.
+- `check_shulkers`: global toggle. When enabled, if an item being considered for duplication is inside a shulker box/container item, that item must not be duplicated.
+- Global checks should run consistently across all dupe modules.
+- Each module may additionally support its own local restrictions, but global restrictions must be applied centrally and consistently.
+- Clearly define how nested shulker boxes and items inside other containers are handled; avoid infinite recursion and malformed item data.
+- The global protection should be possible to disable intentionally through configuration.
+
+## 5. Planned dupe modules
+
+### 5.1 Lava dupe
+
+Desired visible setup/behavior, as described by the user:
+
+1. There are two air blocks vertically aligned.
+2. A hopper is directly below the lower air block.
+3. Lava is placed in the upper air block.
+4. A player drops an item into the lava.
+5. The hopper should receive two copies of the item.
+
+The user supplied this reference video:
+https://www.youtube.com/watch?v=ndcgpuNDYBw
+
+The video has not been independently inspected in this project context. Treat the written description above as the current specification until the user provides further details or a verifiable video description.
+
+Potential settings to plan for (final list to be agreed):
+
+- Module enabled.
+- Chance.
+- Allowed/blocked worlds.
+- Allowed/blocked regions.
+- Item whitelist/blacklist.
+- Hopper detection/range.
+- Required lava and air-block arrangement.
+- Per-player cooldown.
+- Maximum duplicated stack amount.
+- Logging/debug output.
+- Whether the setup must be exact or configurable.
+
+### 5.2 Crafting dupe
+
+Desired behavior:
+
+1. The player drops an item.
+2. The player repeatedly clicks/crafts a recipe while the dropped item is in the relevant state.
+3. The more qualifying clicks occur, the larger the resulting stack becomes.
+4. The intended click range is approximately 3–5 clicks, but it should be configurable.
+5. The resulting stack size must never exceed **99**.
+6. The system must support configurable blocked items.
+7. The global anti-dupe list and global shulker check must also apply.
+
+Potential settings to plan for:
+
+- Module enabled.
+- Chance.
+- Minimum and maximum qualifying clicks.
+- Stack growth per click or a configurable click-to-stack curve.
+- Maximum resulting stack size, hard-capped at 99.
+- Recipe/material restrictions.
+- Item whitelist/blacklist.
+- Per-player cooldown.
+- World/region restrictions.
+- Debug logs.
+- Behavior when the player stops clicking, closes the inventory, changes recipe, disconnects, or the dropped item is picked up by another player.
+
+Do not assume that every click must add exactly one item; the user wants stack size to grow with click count. The exact formula still needs to be agreed.
+
+### 5.3 Item frame dupe
+
+Desired behavior:
+
+1. A player places an item into an item frame.
+2. The player hits/breaks the item frame.
+3. The item frame dupe produces the configured number of copies of the framed item.
+4. The number of resulting items is configurable.
+
+Potential settings to plan for:
+
+- Module enabled.
+- Chance.
+- Number of copies produced.
+- Item whitelist/blacklist.
+- Global anti-dupe integration.
+- Global shulker check integration.
+- Whether the frame itself is dropped normally.
+- Whether normal item-frame drops are replaced or supplemented.
+- World/region restrictions.
+- Per-player cooldown.
+- Debug logs.
+
+The exact interaction semantics (punching/rotating versus breaking the frame) should be confirmed with the user before implementation.
+
+## 6. Additional feature design
+
+The user wants many more plugin features over time. The design must support adding them as independent Java classes/modules.
+
+Possible future feature categories to discuss (not yet approved requirements):
+
+- Per-world and per-region module controls.
+- Per-player permissions and bypass permissions.
+- Per-player and global cooldowns.
+- Detailed audit logs.
+- Statistics counters.
+- Admin commands for status/reload/config validation.
+- Safe config reload.
+- Per-module enable/disable commands.
+- Duplication limits and rate limits.
+- Item metadata preservation (enchantments, names, lore, damage, potion data, etc.).
+- Clear handling of full inventories and unavailable hopper storage.
+- Protection against duplicate processing of the same event.
+- Startup diagnostics and self-checks.
+
+Do not add features that change gameplay without the user's approval.
+
+## 7. Security and source-code transparency
+
+Security is a major project requirement because the previous plugin reportedly contained a backdoor.
+
+Mandatory requirements:
+
+- No backdoor or hidden admin access.
+- No hidden commands or undocumented permissions.
+- No outbound HTTP requests, webhooks, telemetry, analytics, or remote code loading.
+- No obfuscated or intentionally unreadable project source.
+- No dynamically downloaded executable code.
+- No hidden file writes outside the plugin's documented data/config/log locations.
+- Do not collect player credentials, tokens, IPs, or unrelated personal data.
+- All commands and permissions must be documented.
+- Log important dupe events and configuration errors without exposing sensitive data.
+- Keep the source code buildable from the supplied Maven project.
+- Document all dependencies and why they are needed.
+- Provide the owner with all source files and build instructions.
+
+## 8. Reliability and server safety
+
+- Target Paper 1.20.1 and Java 17.
+- Do not block the main server thread with slow operations.
+- Validate all JSON values and material names.
+- Handle null, missing, malformed, and outdated configuration files safely.
+- Prevent accidental repeated processing of the same event.
+- Avoid item loss or unintended item multiplication outside the configured dupe behavior.
+- Handle server shutdown/restart and player disconnects safely.
+- Do not crash if chance is configured above 100; treat it as 100%.
+- Keep logs useful but avoid flooding the console.
+- Test each dupe module independently and test interactions with the global anti-dupe system.
+
+## 9. Planning questions still open
+
+Before implementation, clarify:
+
+1. Exact formula for crafting dupe stack growth based on click count.
+2. Whether the crafting dupe should use a fixed click threshold or a configurable curve.
+3. Exact item-frame trigger: punching/rotating the frame or breaking it.
+4. Whether item-frame output replaces the normal framed-item drop or adds copies to it.
+5. Exact lava setup detection and hopper behavior.
+6. Final global blocked-item list.
+7. Whether per-module local blacklists supplement the global list or can override it (recommended: local restrictions may add restrictions but never bypass global restrictions).
+8. Which additional features should be included in the first release.
+
+## 10. Development workflow
+
+1. Finish and approve the written specification.
+2. Agree on the final config schema and defaults.
+3. Design the modular Java architecture.
+4. Implement one module at a time.
+5. Build with Maven for Java 17.
+6. Review source for suspicious network access, hidden commands, unexpected file operations, and unnecessary dependencies.
+7. Test on a private Paper 1.20.1 test server.
+8. Deliver the complete project source, configuration examples, README, and compiled JAR to the server owner.
+
+**Do not claim a module is tested unless it has actually been built and tested.**
