@@ -7,5 +7,6 @@
   "blocked_items": [],
   "min_clicks": 3,
   "max_clicks": 5,
-  "click_idle_timeout_ticks": 20
+  "click_idle_timeout_ticks": 20,
+  "session_seconds": 15
 }
