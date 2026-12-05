@@ -53,7 +53,7 @@ jobs:
 
       - name: Build and test
         working-directory: code
-        run: mvn -B ${{ matrix.profile }} clean verify
+        run: mvn -B ${{ matrix.profile }} verify
 
       - name: Upload plugin JAR
         if: success()
