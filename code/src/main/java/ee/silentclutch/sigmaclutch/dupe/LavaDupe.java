@@ -78,25 +78,26 @@ public final class LavaDupe implements Listener {
         if (!(event.getEntity() instanceof Item item)
                 || event.getCause() != EntityDamageEvent.DamageCause.LAVA) return;
 
-        Block lava = findLavaTouching(item);
-        if (lava == null) {
-            debug("Received LAVA damage for item " + item.getUniqueId()
-                    + ", but no lava block intersects its bounding box.");
-            return;
-        }
-
         Block hopper = findHopperBelow(item.getLocation().getBlock());
         if (hopper == null) {
-            debug("Item " + item.getItemStack().getType() + " is in lava, but no hopper is below it within "
-                    + maximumDistance + " blocks.");
+            debug("LAVA damage received for " + item.getItemStack().getType()
+                    + ", but no hopper is below it within " + maximumDistance + " blocks.");
             return;
         }
 
+        // The damage cause itself confirms lava exposure. Do not lose protection
+        // just because the item bounding box and fluid block are reported differently this tick.
         event.setCancelled(true);
         protectWhileInLava(item);
         debug("Cancelled lava damage for " + item.getItemStack().getType()
                 + "; hopper is " + (item.getLocation().getBlockY() - hopper.getY())
                 + " blocks below the item.");
+
+        Block lava = findLavaTouching(item);
+        if (lava == null) {
+            debug("Item remains protected; could not resolve the exact lava source block for duplication.");
+            return;
+        }
         attemptDuplicate(item, lava);
     }
 
