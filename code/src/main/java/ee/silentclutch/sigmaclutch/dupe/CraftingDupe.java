@@ -9,6 +9,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -74,6 +75,52 @@ public final class CraftingDupe implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         sessions.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTrackedItemMerge(ItemMergeEvent event) {
+        Item source = event.getEntity();
+        Item target = event.getTarget();
+        UUID sourceId = source.getUniqueId();
+        UUID targetId = target.getUniqueId();
+        Map<UUID, Session> movedSessions = new HashMap<>();
+
+        // Move the active session immediately so multiple merges in the same tick can be followed.
+        for (Map.Entry<UUID, Session> entry : new HashMap<>(sessions).entrySet()) {
+            UUID playerId = entry.getKey();
+            Session session = entry.getValue();
+            if (!session.itemId().equals(sourceId)) continue;
+
+            boolean targetAlreadyTracked = sessions.entrySet().stream()
+                    .anyMatch(other -> !other.getKey().equals(playerId)
+                            && other.getValue().itemId().equals(targetId));
+            if (targetAlreadyTracked) {
+                sessions.remove(playerId);
+                debug("Cancelled crafting session for " + playerId
+                        + ": its dropped item merged into an item already tracked by another player.");
+                continue;
+            }
+
+            movedSessions.put(playerId, session);
+            sessions.put(playerId, new Session(targetId, session.expiresAt(),
+                    session.clicks(), session.generation()));
+        }
+
+        if (movedSessions.isEmpty()) return;
+        debug("Moved " + movedSessions.size() + " crafting session(s) to merged item " + targetId + ".");
+
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            // A later plugin may cancel a merge. Restore the original entity reference in that case.
+            if (!source.isValid()) return;
+            for (Map.Entry<UUID, Session> entry : movedSessions.entrySet()) {
+                Session current = sessions.get(entry.getKey());
+                if (current != null && current.itemId().equals(targetId)
+                        && current.generation() == entry.getValue().generation()) {
+                    sessions.put(entry.getKey(), entry.getValue());
+                }
+            }
+            debug("Merge was cancelled; restored affected crafting sessions to their original item.");
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
