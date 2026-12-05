@@ -590,7 +590,7 @@ Default configuration:
 - Only `dupes.lava.enabled` is true on a fresh install.
 - Crafting, Item Frame, Dropped Item Timer, Dupe Audit and Smart Dupe Limits are false by default.
 - Smart Dupe Limits config defaults to disabled and to a max of 99 items per event, so the exact Crafting Dupe overstack is not capped below 99 when an owner intentionally enables the limits feature and leaves the other defaults unchanged.
-- Existing server-side JSON config files are intentionally not overwritten during plugin updates. Existing installations must manually change old feature toggles where needed; fresh-install defaults do not rewrite an existing `plugins/SigmaClutchServerPlugin/config.json`.
+- Existing server-side JSON config files are intentionally not overwritten during plugin updates. Existing installations must manually change old feature toggles where needed; fresh-install defaults do not rewrite an existing `plugins/SigmaClutchServerPlugin/config.json`. One targeted migration upgrades the old generated Smart Dupe Limits event cap of 64 to 99 so it can authorize the required Crafting Dupe stack.
 
 Testing policy remains: successful Maven/Actions runs verify compilation and unit tests, not in-game gameplay. Do not label the three dupes gameplay-working until the user tests them on a live Paper server.
 
