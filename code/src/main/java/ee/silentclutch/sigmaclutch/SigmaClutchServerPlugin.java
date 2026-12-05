@@ -355,7 +355,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
     private static final String AUDIT_CONFIG = """
         {
           "config_version": 1,
-          "enabled": true,
+          "enabled": false,
           "console": false,
           "max_file_size_mb": 5
         }
@@ -363,10 +363,10 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
     private static final String LIMITS_CONFIG = """
         {
           "config_version": 1,
-          "enabled": true,
+          "enabled": false,
           "per_player_items": 100,
           "global_items": 1000,
-          "max_items_per_event": 64,
+          "max_items_per_event": 99,
           "window_seconds": 60,
           "module_cooldown_ms": 1000,
           "module_cooldowns_ms": {
