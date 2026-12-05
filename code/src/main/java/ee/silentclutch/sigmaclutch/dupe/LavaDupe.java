@@ -11,6 +11,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -24,12 +25,23 @@ public final class LavaDupe implements Listener {
     private final DupeCoordinator coordinator;
     private final int chance;
     private final NamespacedKey processedKey;
+    private final NamespacedKey ownerKey;
+    private final NamespacedKey ownerNameKey;
 
     public LavaDupe(JavaPlugin plugin, DupeCoordinator coordinator, JsonObject config) {
         this.plugin = plugin;
         this.coordinator = coordinator;
         this.chance = JsonFiles.integer(config, "chance", 100, 0, 100);
         this.processedKey = new NamespacedKey(plugin, "lava_dupe_processed");
+        this.ownerKey = new NamespacedKey(plugin, "lava_dupe_owner");
+        this.ownerNameKey = new NamespacedKey(plugin, "lava_dupe_owner_name");
+    }
+
+    @EventHandler
+    public void onPlayerDrop(PlayerDropItemEvent event) {
+        Item item = event.getItemDrop();
+        item.getPersistentDataContainer().set(ownerKey, PersistentDataType.STRING, event.getPlayer().getUniqueId().toString());
+        item.getPersistentDataContainer().set(ownerNameKey, PersistentDataType.STRING, event.getPlayer().getName());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -52,7 +64,12 @@ public final class LavaDupe implements Listener {
         int requestedExtra = Math.min(original.getAmount(), maxAdditionalFit(inventory, original));
         if (requestedExtra <= 0) return;
         UUID owner = item.getOwner();
-        int extra = coordinator.authorize(owner, "unknown", "lava", item.getWorld().getName(),
+        String ownerId = item.getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING);
+        if (ownerId != null) {
+            try { owner = UUID.fromString(ownerId); } catch (IllegalArgumentException ignored) {}
+        }
+        String ownerName = item.getPersistentDataContainer().get(ownerNameKey, PersistentDataType.STRING);
+        int extra = coordinator.authorize(owner, ownerName == null ? "unknown" : ownerName, "lava", item.getWorld().getName(),
                 original, requestedExtra, chance);
         if (extra <= 0) return;
 
