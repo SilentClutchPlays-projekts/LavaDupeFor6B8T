@@ -40,7 +40,8 @@ LavaDupeFor6B8T/
     ├── configs/
     │   ├── lava_dupe_config.json
     │   ├── crafting_dupe_config.json
-    │   └── item_frame_dupe_config.json
+    │   ├── item_frame_dupe_config.json
+    │   └── dropped_item_timer_config.json
     └── src/
         └── main/
             ├── java/
@@ -55,7 +56,7 @@ LavaDupeFor6B8T/
             │       │   ├── CraftingDupe.java
             │       │   └── ItemFrameDupe.java
             │       └── features/
-            │           └── OneFeaturePerJavaFile.java
+            │           └── DroppedItemTimer.java
             └── resources/
                 └── plugin.yml
 ```
@@ -77,11 +78,24 @@ Architecture requirements:
 - Include a configuration version and a safe migration strategy for future updates.
 - Avoid unnecessary dependencies and external services.
 
+### 2.1 Default feature enablement policy
+
+**Only Lava Dupe is enabled by default.** This is an explicit requirement because the server owner originally requested the lava dupe; the other features are optional additions and must not activate unexpectedly.
+
+- `dupes.lava.enabled`: `true` by default.
+- `dupes.crafting.enabled`: `false` by default.
+- `dupes.item_frame.enabled`: `false` by default.
+- Every additional feature module, including the dropped-item despawn timer, is `false` by default unless the user later explicitly changes this policy.
+- The owner can independently enable or disable each feature through documented configuration settings. A future owner-facing control/command interface may be planned, but must not be added without agreement.
+- A disabled module must not register active gameplay behavior or alter the server.
+
+This allows the owner to keep the requested lava dupe active while selectively enabling extra features when desired.
+
 ## 3. Configuration layout
 
 ### 3.1 Main `config.json`
 
-This file controls global settings and which dupe modules are enabled.
+This file controls global settings and which modules are enabled.
 
 Planned global settings:
 
@@ -92,6 +106,7 @@ Planned global settings:
 - Global shulker-container check toggle.
 - Per-dupe module enable toggles.
 - Per-dupe chance values (or references to per-module chance settings).
+- Per-feature enable toggles, including the dropped-item timer.
 - General logging and safety options.
 
 Illustrative structure (not final schema):
@@ -118,14 +133,20 @@ Illustrative structure (not final schema):
       "config": "configs/lava_dupe_config.json"
     },
     "crafting": {
-      "enabled": true,
+      "enabled": false,
       "chance": 100,
       "config": "configs/crafting_dupe_config.json"
     },
     "item_frame": {
-      "enabled": true,
+      "enabled": false,
       "chance": 100,
       "config": "configs/item_frame_dupe_config.json"
+    }
+  },
+  "features": {
+    "dropped_item_timer": {
+      "enabled": false,
+      "config": "configs/dropped_item_timer_config.json"
     }
   }
 }
@@ -133,13 +154,17 @@ Illustrative structure (not final schema):
 
 The example blocked items are placeholders only; do not assume they are the final list.
 
-### 3.2 Per-dupe config files
+### 3.2 Per-module config files
 
 Each dupe has its own JSON file in `configs/`:
 
 - `configs/lava_dupe_config.json`
 - `configs/crafting_dupe_config.json`
 - `configs/item_frame_dupe_config.json`
+
+The dropped-item timer has its own independent file:
+
+- `configs/dropped_item_timer_config.json`
 
 Each module should have detailed, independent settings, including its own local item blacklist/whitelist and optional module-specific shulker checks if the final design calls for them.
 
@@ -264,7 +289,25 @@ Potential settings to plan for:
 
 The exact interaction semantics (punching/rotating versus breaking the frame) should be confirmed with the user before implementation.
 
-## 6. Additional feature design
+## 6. Additional feature: dropped-item despawn timer
+
+The user requested a feature inspired by a timer feature in an older plugin that the server later removed.
+
+When this feature is enabled:
+
+- Every item entity dropped into the world should receive a configurable lifetime in seconds before it despawns.
+- A visible name/label should be displayed above the dropped item, showing the remaining time until despawn (for example, `Despawn: 24s`).
+- The displayed countdown should update as time passes and remain synchronized with the item's actual remaining lifetime.
+- When the timer reaches zero, the dropped item entity should despawn.
+- The feature should apply consistently to dropped items regardless of whether they came from a player, a normal game event, or a plugin dupe, unless later configuration explicitly defines exceptions.
+- The lifetime duration and display behavior should be configurable in `configs/dropped_item_timer_config.json`; exact default duration and display style remain to be decided.
+- Consider performance on a busy anarchy server: avoid creating an unnecessarily expensive repeating task per item; use an efficient shared scheduler/update loop and clean up tracking when items are picked up, merged, unloaded, or removed.
+- Do not overwrite or interfere with unrelated custom names/metadata on item entities; the timer display should be implemented in a way that can be safely managed and cleaned up.
+- This is an independent optional feature and is **disabled by default**, in accordance with the global policy that only Lava Dupe is enabled on a fresh installation.
+
+The feature should be implemented in its own class, such as `features/DroppedItemTimer.java`, and be independently toggleable by the server owner.
+
+## 7. Additional feature design
 
 The user wants many more plugin features over time. The design must support adding them as independent Java classes/modules.
 
@@ -286,7 +329,7 @@ Possible future feature categories to discuss (not yet approved requirements):
 
 Do not add features that change gameplay without the user's approval.
 
-## 7. Security and source-code transparency
+## 8. Security and source-code transparency
 
 Security is a major project requirement because the previous plugin reportedly contained a backdoor.
 
@@ -305,7 +348,7 @@ Mandatory requirements:
 - Document all dependencies and why they are needed.
 - Provide the owner with all source files and build instructions.
 
-## 8. Reliability and server safety
+## 9. Reliability and server safety
 
 - Target Paper 1.20.1 and Java 17.
 - Do not block the main server thread with slow operations.
@@ -318,7 +361,7 @@ Mandatory requirements:
 - Keep logs useful but avoid flooding the console.
 - Test each dupe module independently and test interactions with the global anti-dupe system.
 
-## 9. Planning questions still open
+## 10. Planning questions still open
 
 Before implementation, clarify:
 
@@ -329,9 +372,10 @@ Before implementation, clarify:
 5. Exact lava setup detection and hopper behavior.
 6. Final global blocked-item list.
 7. Whether per-module local blacklists supplement the global list or can override it (recommended: local restrictions may add restrictions but never bypass global restrictions).
-8. Which additional features should be included in the first release.
+8. The dropped-item timer's default lifetime in seconds and exact visible label format/style.
+9. Which additional features should be included in the first release.
 
-## 10. Development workflow
+## 11. Development workflow
 
 1. Finish and approve the written specification.
 2. Agree on the final config schema and defaults.
@@ -340,6 +384,6 @@ Before implementation, clarify:
 5. Build with Maven for Java 17.
 6. Review source for suspicious network access, hidden commands, unexpected file operations, and unnecessary dependencies.
 7. Test on a private Paper 1.20.1 test server.
-8. Deliver the complete project source, configuration examples, README, and compiled JAR to the server owner.
+8. Deliver the complete project source, configuration examples, README, and compiled JAR.
 
 **Do not claim a module is tested unless it has actually been built and tested.**
