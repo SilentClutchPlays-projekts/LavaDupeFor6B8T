@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
+import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -38,40 +39,38 @@ public final class ItemFrameDupe implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onFrameBreak(HangingBreakByEntityEvent event) {
+    public void onFrameBreak(HangingBreakEvent event) {
         if (!(event.getEntity() instanceof ItemFrame frame)) return;
         if (copies <= 0) {
-            debug("Frame was broken, but extra_copies is set to 0.");
+            debug("Frame was removed, but extra_copies is 0.");
             return;
         }
 
-        ItemStack frameContents = frame.getItem();
-        if (frameContents == null || frameContents.getType().isAir() || frameContents.getAmount() <= 0) {
-            debug("Frame was broken, but it did not contain an item.");
+        ItemStack contents = frame.getItem();
+        if (contents == null || contents.getType().isAir() || contents.getAmount() <= 0) {
+            debug("Frame removal event had no stored item.");
             return;
         }
-        final ItemStack framed = frameContents.clone();
+        final ItemStack framed = contents.clone();
 
         UUID frameId = frame.getUniqueId();
         if (!pendingFrames.add(frameId)) {
-            debug("Ignored duplicate break notification for frame " + frameId + ".");
+            debug("Ignored duplicate break event for frame " + frameId + ".");
             return;
         }
 
         Location location = frame.getLocation().clone().add(0.5, 0.5, 0.5);
-        Entity remover = event.getRemover();
+        Entity remover = event instanceof HangingBreakByEntityEvent byEntity ? byEntity.getRemover() : null;
         Player player = remover instanceof Player p ? p : null;
 
-        debug("Captured " + framed.getType() + " x" + framed.getAmount() + " from frame "
-                + frameId + "; remover=" + (player == null ? "non-player" : player.getName()) + ".");
+        debug("Captured " + framed.getType() + " x" + framed.getAmount()
+                + " from frame " + frameId + "; cause=" + event.getCause()
+                + "; remover=" + (player == null ? "non-player/unknown" : player.getName()) + ".");
 
-        // The hanging entity is removed by vanilla after the break event. Wait one tick before dropping copies.
+        // A non-cancelled HangingBreakEvent is the authoritative removal notification.
+        // Do not wait for isValid() to flip: some implementations keep the wrapper valid for this tick.
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             pendingFrames.remove(frameId);
-            if (frame.isValid()) {
-                debug("Frame " + frameId + " still exists after the break event; no copies were spawned.");
-                return;
-            }
             duplicate(location, framed, player);
         });
     }
@@ -84,7 +83,8 @@ public final class ItemFrameDupe implements Listener {
                 player == null ? "unknown" : player.getName(), "item_frame",
                 location.getWorld().getName(), config, framed, requested, chance);
         if (allowed <= 0) {
-            debug("Frame item " + framed.getType() + " was not copied: rejected by blacklist, chance, or dupe limits.");
+            debug("Frame item " + framed.getType()
+                    + " was not copied: rejected by anti-dupe, blacklist, chance, or limits.");
             return;
         }
 
@@ -98,8 +98,8 @@ public final class ItemFrameDupe implements Listener {
             remaining -= amount;
         }
 
-        debug("Spawned " + allowed + " additional " + framed.getType()
-                + " item(s) after an item-frame break.");
+        debug("Item Frame Dupe success: spawned " + allowed + " extra "
+                + framed.getType() + " item(s) for " + (player == null ? "unknown" : player.getName()) + ".");
     }
 
     private void debug(String message) {
