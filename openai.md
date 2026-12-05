@@ -531,3 +531,34 @@ Each successful job is configured to upload its target-specific JAR as a workflo
 
 
 The global default blacklist was changed to an empty list on 2026-12-05, so no material types are blocked by default. The separate `check_shulkers` safety toggle remains enabled unless the owner disables it.
+
+## 13. Confirmed dupe repair requirements (2026-12-05)
+
+The user confirmed that **none of the three dupe modules work in their in-game tests**. Treat successful Maven/GitHub Actions builds as compile verification only, never as proof that a dupe works in-game.
+
+### Lava protection and duplication
+
+- Every dropped item entity that is taking lava damage must be protected from lava damage whenever a hopper is present in the same vertical X/Z column no more than **10 blocks below** the item.
+- The protection is independent of whether duplication succeeds. It must still cancel lava damage if the hopper is full, the item is blacklisted, the configured chance misses, or Smart Dupe Limits deny the attempt.
+- The protection search may find a hopper anywhere below the item in that vertical column within 10 blocks; it must not require the exact duplication arrangement.
+- Actual duplication remains stricter: the item must be in source lava, the first non-air block below the lava must be the hopper, and the minimum distance defaults to 3 blocks (two air blocks between lava and hopper). The maximum configured distance is 10 blocks.
+- Add debug output explaining protection, layout checks, hopper capacity, authorization and successful insertion.
+
+### Crafting dupe
+
+- A player drops an item and clicks a non-empty crafting result in either the player crafting grid or a crafting table while the dropped item remains nearby.
+- The recipe output material does not need to match the dropped item's material. The crafting click is the trigger; the tracked dropped stack is the stack to duplicate.
+- Count qualifying result-slot clicks, wait for the configured idle timeout, and grant the configured extra amount while keeping the final stack size at or below 99.
+- Debug output must expose session creation, accepted clicks, expiry, range checks and authorization outcomes.
+
+### Item-frame dupe
+
+- A non-empty item frame broken by an entity should produce the configured number of additional copies of the framed item after the break completes.
+- Preserve the vanilla item-frame drop; configured copies are additional.
+- Capture the frame item before scheduling the post-break task, prevent duplicate processing of the same frame, and log each decision when debug mode is enabled.
+
+### Verification policy
+
+- Keep the unit tests and three-target build checks, but distinguish compilation from gameplay verification.
+- Do not describe Lava Dupe, Crafting Dupe or Item Frame Dupe as working until each has been exercised on an actual Paper server with the documented setup and the user confirms the result.
+
