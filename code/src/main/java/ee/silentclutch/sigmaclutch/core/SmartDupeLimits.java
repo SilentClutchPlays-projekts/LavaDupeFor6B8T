@@ -3,6 +3,7 @@ package ee.silentclutch.sigmaclutch.core;
 import com.google.gson.JsonObject;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,7 @@ public final class SmartDupeLimits {
     private final Map<String, Long> moduleCooldowns = new HashMap<>();
     private final Map<String, Window> windows = new HashMap<>();
     private final Map<String, Long> cooldowns = new HashMap<>();
+    private int operations;
 
     public SmartDupeLimits(JsonObject config, boolean enabledByMainConfig) {
         this.enabled = enabledByMainConfig && bool(config, "enabled", true);
@@ -58,6 +60,7 @@ public final class SmartDupeLimits {
         if (requested <= 0) return 0;
         if (!enabled) return requested;
         long now = System.currentTimeMillis();
+        if (++operations % 256 == 0) prune(now);
         String normalizedModule = module.toLowerCase(Locale.ROOT);
         String cooldownKey = (playerId == null ? "server" : playerId.toString()) + ":" + normalizedModule;
         Long nextAllowed = cooldowns.get(cooldownKey);
@@ -84,6 +87,14 @@ public final class SmartDupeLimits {
             windows.put(key, current);
         }
         return current;
+    }
+
+    private void prune(long now) {
+        Iterator<Map.Entry<String, Window>> windowIterator = windows.entrySet().iterator();
+        while (windowIterator.hasNext()) {
+            if (now - windowIterator.next().getValue().startedAt >= windowMillis * 2L) windowIterator.remove();
+        }
+        cooldowns.entrySet().removeIf(entry -> entry.getValue() <= now);
     }
 
     public boolean isEnabled() { return enabled; }

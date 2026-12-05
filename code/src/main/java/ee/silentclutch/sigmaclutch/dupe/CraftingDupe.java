@@ -61,7 +61,8 @@ public final class CraftingDupe implements Listener {
             return;
         }
         Item entity = findTrackedItem(session.itemId());
-        if (entity == null || !entity.isValid() || entity.getLocation().distanceSquared(player.getLocation()) > radius * radius) {
+        if (entity == null || !entity.isValid() || !entity.getWorld().equals(player.getWorld())
+                || entity.getLocation().distanceSquared(player.getLocation()) > radius * radius) {
             sessions.remove(player.getUniqueId());
             return;
         }

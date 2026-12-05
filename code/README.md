@@ -16,9 +16,9 @@ Paper 26.3 is currently an alpha API line; its artifact is pinned in the build p
 
 ## GitHub Actions
 
-The workflow at `.github/workflows/build.yml` runs Maven compilation and unit tests for all three targets. The 26.3 job is experimental and is allowed to fail without hiding the stable-target results. Each successful job uploads its JAR as a workflow artifact.
+The workflow at `.github/workflows/build.yml` is configured to run Maven compilation and unit tests for all three targets on relevant pushes and pull requests. The 26.3 job is experimental and is allowed to fail without hiding the stable-target results. Each successful job uploads its JAR as a workflow artifact.
 
-You can also start the workflow manually from GitHub Actions using **Run workflow**.
+You can also start the workflow manually from GitHub Actions using **Run workflow**. A configured workflow is not proof of a successful run; inspect its actual result before using the JAR on a live server.
 
 ## Installation
 
@@ -49,15 +49,15 @@ When an item frame containing an item is broken by an entity, the plugin schedul
 
 ### Dropped Item Timer
 
-The default lifetime is 10 seconds. `name_template` uses the `{time}` placeholder; default `{time}s` renders as `10s`. If an item already has a custom name, that name is appended to the timer label and restored when the timer shuts down. When `antitimerexploit` is enabled, a merge inherits the earliest expiry among its tracked inputs.
+The default lifetime is 10 seconds. `name_template` uses the `{time}` placeholder; default `{time}s` renders as `10s`. If an item already has a custom name, that name is appended to the timer label and restored when the timer shuts down. When `antitimerexploit` is enabled, a successful merge inherits the earliest expiry among its tracked inputs.
 
 ### Dupe Audit
 
-When enabled, writes audit events to `logs/audit.log`, rotating one previous file as `audit.log.1`. No player IPs, credentials or tokens are collected. Console logging is separately configurable.
+When enabled, writes audit events asynchronously to `logs/audit.log`, rotating one previous file as `audit.log.1`. Records include timestamp, player name/UUID when available, world, module, item, requested/granted extra count and outcome. No player IPs, credentials or tokens are collected. Console logging is separately configurable.
 
 ### Smart Dupe Limits
 
-When enabled, partial remaining allowance is honored: if a request is for 10 extra items and only 2 remain, at most 2 are granted; if none remain, the attempt is blocked. Proposed initial defaults in the config are 100 extra items per player per 60-second window, 1000 server-wide per window, 64 per event and a 1-second module cooldown. These values can be adjusted. The feature is off by default.
+When enabled, partial remaining allowance is honored: if a request is for 10 extra items and only 2 remain, at most 2 are granted; if none remain, the attempt is blocked. Proposed initial defaults in the config are 100 extra items per player per 60-second window, 1000 server-wide per window, 64 per event and a 1-second cooldown per dupe module. Cooldowns can be adjusted separately in `module_cooldowns_ms`. Counters are in-memory and reset on server restart. These values can be adjusted. The feature is off by default.
 
 ## Central protections
 
@@ -74,4 +74,4 @@ Every implemented dupe module calls the same `DupeCoordinator`, which checks the
 
 ## Testing status
 
-GitHub Actions runs compilation and unit tests. A successful build is not a substitute for in-game testing. The dupe mechanics still need verification on private test servers for each target before being described as gameplay-tested.
+The repository includes a JUnit test for shared limit math and a GitHub Actions workflow configured to compile/test all targets. A successful build is not a substitute for in-game testing. The dupe mechanics still need verification on private test servers for each target before being described as gameplay-tested.

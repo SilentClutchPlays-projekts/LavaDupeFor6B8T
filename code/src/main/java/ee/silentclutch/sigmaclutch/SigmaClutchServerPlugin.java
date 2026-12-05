@@ -15,6 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class SigmaClutchServerPlugin extends JavaPlugin {
     private DroppedItemTimer droppedItemTimer;
+    private DupeAudit audit;
 
     @Override
     public void onEnable() {
@@ -36,7 +37,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin {
 
         boolean auditEnabled = featureEnabled(features, "dupe_audit", false);
         JsonObject auditConfig = JsonFiles.load(this, "configs/dupe_audit_config.json", AUDIT_CONFIG);
-        DupeAudit audit = new DupeAudit(this, auditConfig, auditEnabled);
+        audit = new DupeAudit(this, auditConfig, auditEnabled);
 
         boolean limitsEnabled = featureEnabled(features, "smart_dupe_limits", false);
         JsonObject limitsConfig = JsonFiles.load(this, "configs/smart_dupe_limits_config.json", LIMITS_CONFIG);
@@ -74,6 +75,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (droppedItemTimer != null) droppedItemTimer.shutdown();
+        if (audit != null) audit.shutdown();
     }
 
     private boolean moduleEnabled(JsonObject parent, String key, boolean fallback) {

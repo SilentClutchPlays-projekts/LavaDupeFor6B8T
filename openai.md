@@ -468,3 +468,44 @@ Before implementation, clarify:
 8. Deliver the complete project source, configuration examples, README, and compiled JAR.
 
 **Do not claim a module is tested unless it has actually been built and tested.**
+
+
+## 12. Initial implementation progress
+
+The user explicitly authorized implementation on 2026-12-05. The first implementation has been committed under `code/`; this is an initial build candidate, not yet a release or a claim of successful in-game testing.
+
+### Implemented project structure
+
+- Maven project and Java source are inside `code/`.
+- Main entry point: `SigmaClutchServerPlugin.java`.
+- Shared JSON config loader with safe in-memory defaults and no automatic overwriting of malformed existing files.
+- Shared `AntiDupeService`, `DupeCoordinator`, chance validation, and `SmartDupeLimits`.
+- Separate classes for Lava Dupe, Crafting Dupe, Item Frame Dupe, Dropped Item Timer, and Dupe Audit.
+- Gson is shaded into the plugin JAR; Paper API is a provided dependency.
+- A small JUnit test suite covers shared limit math and chance clamping.
+
+### Initial implementation interpretations to verify
+
+These are the first code interpretations needed to make progress while some earlier gameplay questions remain open. They must be verified on a private test server and can be revised after the user tests them:
+
+- Lava Dupe currently interprets the setup as a lava block directly above one air block, with a hopper directly below that air block. A successful event inserts the original amount plus an equal permitted extra amount into the hopper.
+- Crafting Dupe currently tracks a player's dropped item and counts clicks on a matching crafting result within the configured range. At the configured threshold it converts the dropped stack into an inventory stack with extra items, capped at 99. This is an initial configurable interpretation, not a confirmed reproduction of the reference exploit.
+- Item Frame Dupe currently triggers when an item frame is broken by an entity. `extra_copies` means copies added in addition to the normal vanilla framed-item drop. Both choices remain subject to user review.
+- Smart Dupe Limits initial sample values are 100 extra items per player per 60-second window, 1000 extra items server-wide per 60-second window, 64 extra items per event, and 1000 ms cooldowns per module. The feature remains disabled by default; the values are editable and are not yet user-approved production defaults.
+- The initial global blocked-item list is only a conservative sample (`BEDROCK`, `COMMAND_BLOCK`); the final list remains open.
+- The timer's non-antitimerexploit fallback keeps the target entity's existing timer; the anti-exploit mode applies the shortest remaining expiry after a successful merge.
+
+### GitHub Actions build workflow
+
+The repository now contains `.github/workflows/build.yml`, with Maven verification jobs for:
+- Paper 1.20.1 / Java 17.
+- Paper 1.21.11 / Java 21.
+- Paper 26.3 / Java 25 (experimental, allowed to fail independently).
+
+Each successful job is configured to upload its target-specific JAR as a workflow artifact. The 26.3 build is pinned to a Paper alpha API build and is explicitly experimental. A workflow file being committed does not itself prove a workflow run succeeded; record actual run results separately.
+
+### Current verification status
+
+- Source files and build workflow have been committed.
+- No successful GitHub Actions run or in-game test has yet been confirmed in this conversation.
+- Do not call the plugin compiled, fully working, or gameplay-tested until actual build/test results have been inspected.

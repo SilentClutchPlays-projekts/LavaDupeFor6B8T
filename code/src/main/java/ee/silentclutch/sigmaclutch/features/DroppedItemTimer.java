@@ -2,6 +2,7 @@ package ee.silentclutch.sigmaclutch.features;
 
 import com.google.gson.JsonObject;
 import ee.silentclutch.sigmaclutch.config.JsonFiles;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
@@ -55,24 +56,24 @@ public final class DroppedItemTimer implements Listener {
         });
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMerge(ItemMergeEvent event) {
         Item source = event.getEntity();
         Item target = event.getTarget();
-        Entry sourceEntry = tracked.get(source.getUniqueId());
-        Entry targetEntry = tracked.get(target.getUniqueId());
-        if (targetEntry == null) {
-            targetEntry = new Entry(System.currentTimeMillis() + lifetimeSeconds * 1000L,
-                    target.getCustomName(), target.isCustomNameVisible());
-            tracked.put(target.getUniqueId(), targetEntry);
-        }
-        if (antiTimerExploit) {
-            long sourceExpiry = sourceEntry == null
-                    ? System.currentTimeMillis() + lifetimeSeconds * 1000L : sourceEntry.expiresAt;
-            targetEntry.expiresAt = Math.min(targetEntry.expiresAt, sourceExpiry);
-        }
-        tracked.remove(source.getUniqueId());
-        updateLabel(target, targetEntry);
+        UUID sourceId = source.getUniqueId();
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            // A later listener may cancel a merge even after this MONITOR callback.
+            // Only transfer the timer if the source entity was actually removed.
+            if (source.isValid()) return;
+            Entry sourceEntry = tracked.remove(sourceId);
+            Entry targetEntry = tracked.computeIfAbsent(target.getUniqueId(),
+                    ignored -> new Entry(System.currentTimeMillis() + lifetimeSeconds * 1000L,
+                            target.getCustomName(), target.isCustomNameVisible()));
+            if (antiTimerExploit && sourceEntry != null) {
+                targetEntry.expiresAt = Math.min(targetEntry.expiresAt, sourceEntry.expiresAt);
+            }
+            if (target.isValid()) updateLabel(target, targetEntry);
+        });
     }
 
     private void start(Item item, long expiry) {
@@ -86,7 +87,7 @@ public final class DroppedItemTimer implements Listener {
         Iterator<Map.Entry<UUID, Entry>> iterator = tracked.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<UUID, Entry> mapEntry = iterator.next();
-            Entity entity = plugin.getServer().getEntity(mapEntry.getKey());
+            Entity entity = Bukkit.getEntity(mapEntry.getKey());
             if (!(entity instanceof Item item) || !item.isValid()) {
                 iterator.remove();
                 continue;
@@ -111,7 +112,7 @@ public final class DroppedItemTimer implements Listener {
 
     public void shutdown() {
         for (Map.Entry<UUID, Entry> entry : tracked.entrySet()) {
-            Entity entity = plugin.getServer().getEntity(entry.getKey());
+            Entity entity = Bukkit.getEntity(entry.getKey());
             if (entity instanceof Item item && item.isValid()) {
                 item.setCustomName(entry.getValue().originalName);
                 item.setCustomNameVisible(entry.getValue().originalVisible);

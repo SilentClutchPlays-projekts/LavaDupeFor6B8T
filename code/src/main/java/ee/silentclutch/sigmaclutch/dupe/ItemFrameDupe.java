@@ -36,7 +36,9 @@ public final class ItemFrameDupe implements Listener {
         Location location = frame.getLocation().clone().add(0.5, 0.5, 0.5);
         Entity remover = event.getRemover();
         Player player = remover instanceof Player p ? p : null;
-        plugin.getServer().getScheduler().runTask(plugin, () -> duplicate(location, framed, player));
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!frame.isValid()) duplicate(location, framed, player);
+        });
     }
 
     private void duplicate(Location location, ItemStack framed, Player player) {
