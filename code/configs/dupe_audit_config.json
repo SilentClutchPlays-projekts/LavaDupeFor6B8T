@@ -1,6 +1,6 @@
 {
   "config_version": 1,
-  "enabled": true,
+  "enabled": false,
   "console": false,
   "max_file_size_mb": 5
 }
