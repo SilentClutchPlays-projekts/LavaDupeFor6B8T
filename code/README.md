@@ -74,4 +74,6 @@ Every implemented dupe module calls the same `DupeCoordinator`, which checks the
 
 ## Testing status
 
+The Lava Dupe checks hopper capacity before requesting/consuming Smart Dupe Limits allowance, so a full hopper does not consume a player's configured dupe quota.
+
 The repository includes a JUnit test for shared limit math and a GitHub Actions workflow configured to compile/test all targets. A successful build is not a substitute for in-game testing. The dupe mechanics still need verification on private test servers for each target before being described as gameplay-tested.
