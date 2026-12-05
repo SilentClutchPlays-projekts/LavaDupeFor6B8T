@@ -73,7 +73,7 @@ public final class LavaDupe implements Listener {
         startMonitoring(item);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onLavaDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Item item)
                 || event.getCause() != EntityDamageEvent.DamageCause.LAVA) return;
@@ -87,6 +87,7 @@ public final class LavaDupe implements Listener {
 
         // The damage cause itself confirms lava exposure. Do not lose protection
         // just because the item bounding box and fluid block are reported differently this tick.
+        startMonitoring(item);
         event.setCancelled(true);
         protectWhileInLava(item);
         debug("Cancelled lava damage for " + item.getItemStack().getType()
