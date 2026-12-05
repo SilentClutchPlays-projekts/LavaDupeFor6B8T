@@ -353,6 +353,7 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
           "click_idle_timeout_ticks": 20,
           "max_result_stack": 99,
           "dropped_item_range": 4.0,
+          "session_seconds": 15,
           "blocked_items": []
         }
         """;
