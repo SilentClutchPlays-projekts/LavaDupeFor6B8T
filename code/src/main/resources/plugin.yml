@@ -1,0 +1,6 @@
+name: SigmaClutchServerPlugin
+version: 1.0.0
+main: ee.silentclutch.sigmaclutch.SigmaClutchServerPlugin
+api-version: '1.20'
+authors: [SilentClutchPlays]
+description: Modular dupe mechanics, central anti-dupe checks, audit logging and optional item timers.

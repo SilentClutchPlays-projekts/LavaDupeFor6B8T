@@ -1,0 +1,65 @@
+name: Build SigmaClutchServerPlugin
+
+on:
+  push:
+    paths:
+      - "code/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "code/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Paper ${{ matrix.minecraft }} / Java ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: "1.20.1"
+            java: "17"
+            profile: ""
+            artifact: "paper-1.20.1-java17"
+            experimental: false
+          - minecraft: "1.21.11"
+            java: "21"
+            profile: "-Ppaper-1.21.11"
+            artifact: "paper-1.21.11-java21"
+            experimental: false
+          - minecraft: "26.3"
+            java: "25"
+            profile: "-Ppaper-26.3"
+            artifact: "paper-26.3-java25-experimental"
+            experimental: true
+    continue-on-error: ${{ matrix.experimental }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+          cache-dependency-path: code/pom.xml
+
+      - name: Build and test
+        working-directory: code
+        run: mvn -B ${{ matrix.profile }} clean verify
+
+      - name: Upload plugin JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SigmaClutchServerPlugin-${{ matrix.artifact }}
+          path: code/target/SigmaClutchServerPlugin-*.jar
+          if-no-files-found: error
+          retention-days: 30

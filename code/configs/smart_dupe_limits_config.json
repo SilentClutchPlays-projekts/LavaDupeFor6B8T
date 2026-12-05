@@ -1,0 +1,14 @@
+{
+  "config_version": 1,
+  "enabled": true,
+  "per_player_items": 100,
+  "global_items": 1000,
+  "max_items_per_event": 64,
+  "window_seconds": 60,
+  "module_cooldown_ms": 1000,
+  "module_cooldowns_ms": {
+    "lava": 1000,
+    "crafting": 1000,
+    "item_frame": 1000
+  }
+}
