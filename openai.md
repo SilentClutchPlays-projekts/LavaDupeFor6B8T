@@ -91,6 +91,34 @@ Architecture requirements:
 
 This allows the owner to keep the requested lava dupe active while selectively enabling extra features when desired.
 
+
+## 2.2 Minecraft and Java compatibility targets
+
+The project should be designed for multiple Minecraft/Paper versions instead of being permanently tied to one server version.
+
+### Compatibility tiers
+
+1. **Paper 1.20.1** — primary legacy target; preserve compatibility with the original 6b8t deployment. The existing Java 17 project baseline remains the minimum bytecode target for this build unless testing shows a specific server/API requirement that forces a change.
+2. **Paper 1.21.11 + Java 21** — supported target. Aim for all approved plugin modules and features to work.
+3. **Paper 26.3 + Java 25** — experimental target. Aim to make as many features work as practical, but do not promise full compatibility. Individual features may be marked unsupported or disabled if API changes prevent safe operation.
+
+Paper's current official requirements table lists Java 21 for Paper 1.20–1.21.11 and Java 25 for Paper 26.1+. Therefore, the server runtime must use the Java version required by its Paper release; the plugin's Java bytecode target is a separate build decision. A Java 17-targeted plugin artifact can run on newer Java runtimes, but that alone does not guarantee compatibility with changed Paper/Minecraft APIs. See the official Paper requirements: https://docs.papermc.io/paper/getting-started/
+
+### Build and compatibility strategy
+
+- Keep shared gameplay logic in common modules wherever possible.
+- Isolate version-sensitive Paper/Bukkit API interactions behind compatibility adapters or version-specific source/build modules.
+- Produce separate, clearly named build artifacts where necessary, rather than forcing one JAR to reference APIs unavailable on older server versions.
+- The 1.20.1 build must not accidentally include classes compiled for Java 21 or Java 25.
+- The 1.21.11 build must target a Java version supported by that server (Java 21).
+- The 26.3 experimental build must target Java 25 and be built/tested against the corresponding Paper API.
+- Use Maven profiles or a multi-module Maven layout if that proves the cleanest maintainable approach.
+- Keep the same documented config format and migrate settings safely between compatible builds. Do not silently discard settings when moving between server versions.
+- Add a startup compatibility check that clearly reports Minecraft/Paper version, Java runtime version, detected compatibility tier, and any disabled/unsupported modules.
+- A feature must fail safely and clearly if its required API is unavailable; one unsupported feature must not prevent unrelated supported features from loading.
+- Maintain a per-feature compatibility matrix in the README, distinguishing **supported/tested**, **experimental**, and **unsupported**. Never label a version or feature as tested unless it has actually been built and tested on that target.
+- Keep the original 6b8t/Paper 1.20.1 target intact while adding newer-version support; do not make a newer API a mandatory dependency of the legacy build.
+
 ## 3. Configuration layout
 
 ### 3.1 Main `config.json`
