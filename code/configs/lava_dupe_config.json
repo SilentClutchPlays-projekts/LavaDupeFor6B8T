@@ -1,8 +1,6 @@
 {
   "config_version": 1,
   "chance": 100,
-  "layout": "lava_over_air_over_hopper",
-  "require_hopper_below_one_air_block": true,
   "blocked_items": [],
   "allowed_items": []
 }

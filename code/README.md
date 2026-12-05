@@ -33,7 +33,7 @@ Do not use the Java 21 or Java 25 artifact on a Java 17 runtime.
 
 ## Default enablement
 
-Only Lava Dupe is enabled by default. Crafting Dupe, Item Frame Dupe, Dropped Item Timer, Dupe Audit and Smart Dupe Limits are disabled by default in `config.json`.
+Only Lava Dupe is enabled by default. Crafting Dupe, Item Frame Dupe, Dropped Item Timer, Dupe Audit and Smart Dupe Limits are disabled by default in `config.json`. All optional module config files are generated on first startup even while their modules remain disabled.
 
 ### Lava Dupe
 

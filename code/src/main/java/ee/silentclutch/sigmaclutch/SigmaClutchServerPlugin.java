@@ -44,24 +44,26 @@ public final class SigmaClutchServerPlugin extends JavaPlugin {
         SmartDupeLimits limits = new SmartDupeLimits(limitsConfig, limitsEnabled);
         DupeCoordinator coordinator = new DupeCoordinator(antiDupe, limits, audit);
 
+        // Generate and validate every optional config on first startup, even when its module is disabled.
+        JsonObject lavaConfig = JsonFiles.load(this, "configs/lava_dupe_config.json", LAVA_CONFIG);
+        JsonObject craftingConfig = JsonFiles.load(this, "configs/crafting_dupe_config.json", CRAFTING_CONFIG);
+        JsonObject itemFrameConfig = JsonFiles.load(this, "configs/item_frame_dupe_config.json", ITEM_FRAME_CONFIG);
+        JsonObject timerConfig = JsonFiles.load(this, "configs/dropped_item_timer_config.json", TIMER_CONFIG);
+
         if (moduleEnabled(dupes, "lava", true)) {
-            JsonObject config = JsonFiles.load(this, "configs/lava_dupe_config.json", LAVA_CONFIG);
-            Bukkit.getPluginManager().registerEvents(new LavaDupe(this, coordinator, config), this);
+            Bukkit.getPluginManager().registerEvents(new LavaDupe(this, coordinator, lavaConfig), this);
             getLogger().info("Lava Dupe enabled.");
         }
         if (moduleEnabled(dupes, "crafting", false)) {
-            JsonObject config = JsonFiles.load(this, "configs/crafting_dupe_config.json", CRAFTING_CONFIG);
-            Bukkit.getPluginManager().registerEvents(new CraftingDupe(this, coordinator, config), this);
+            Bukkit.getPluginManager().registerEvents(new CraftingDupe(this, coordinator, craftingConfig), this);
             getLogger().info("Crafting Dupe enabled.");
         }
         if (moduleEnabled(dupes, "item_frame", false)) {
-            JsonObject config = JsonFiles.load(this, "configs/item_frame_dupe_config.json", ITEM_FRAME_CONFIG);
-            Bukkit.getPluginManager().registerEvents(new ItemFrameDupe(this, coordinator, config), this);
+            Bukkit.getPluginManager().registerEvents(new ItemFrameDupe(this, coordinator, itemFrameConfig), this);
             getLogger().info("Item Frame Dupe enabled.");
         }
         if (featureEnabled(features, "dropped_item_timer", false)) {
-            JsonObject config = JsonFiles.load(this, "configs/dropped_item_timer_config.json", TIMER_CONFIG);
-            droppedItemTimer = new DroppedItemTimer(this, config);
+            droppedItemTimer = new DroppedItemTimer(this, timerConfig);
             Bukkit.getPluginManager().registerEvents(droppedItemTimer, this);
             getLogger().info("Dropped Item Timer enabled.");
         }
@@ -117,8 +119,6 @@ public final class SigmaClutchServerPlugin extends JavaPlugin {
         {
           "config_version": 1,
           "chance": 100,
-          "layout": "lava_over_air_over_hopper",
-          "require_hopper_below_one_air_block": true,
           "blocked_items": [],
           "allowed_items": []
         }
