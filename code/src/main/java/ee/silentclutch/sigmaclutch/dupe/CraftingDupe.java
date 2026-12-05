@@ -115,7 +115,10 @@ public final class CraftingDupe implements Listener {
         if (moved.isEmpty()) return;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!source.isValid()) {
-                if (target.isValid()) target.setPickupDelay(Math.max(target.getPickupDelay(), 20 * sessionSeconds));
+                if (target.isValid()) {
+                    target.setPickupDelay(Math.max(target.getPickupDelay(), 20 * sessionSeconds));
+                    target.getPersistentDataContainer().set(activeSessionKey, PersistentDataType.BYTE, (byte) 1);
+                }
                 return;
             }
             for (Map.Entry<UUID, Session> entry : moved.entrySet()) {
@@ -180,7 +183,7 @@ public final class CraftingDupe implements Listener {
         if (!dropped.getWorld().equals(player.getWorld())
                 || dropped.getLocation().distanceSquared(player.getLocation()) > radius * radius) {
             sessions.remove(playerId);
-            dropped.setPickupDelay(0);
+            releaseSession(session);
             debug("Ignored " + trigger + ": dropped item is outside " + radius + " block range; pickup restored.");
             return;
         }
@@ -218,7 +221,7 @@ public final class CraftingDupe implements Listener {
         }
         if (!dropped.getWorld().equals(player.getWorld())
                 || dropped.getLocation().distanceSquared(player.getLocation()) > radius * radius) {
-            dropped.setPickupDelay(0);
+            releaseSession(session);
             debug("Crafting dupe could not finish: dropped item moved outside the configured range; pickup restored.");
             return;
         }
@@ -226,7 +229,7 @@ public final class CraftingDupe implements Listener {
         ItemStack original = dropped.getItemStack().clone();
         int requestedExtra = Math.max(0, maxStack - original.getAmount());
         if (requestedExtra <= 0) {
-            dropped.setPickupDelay(0);
+            releaseSession(session);
             debug("Crafting dupe skipped: dropped item already has " + original.getAmount()
                     + " items; pickup restored.");
             return;
@@ -235,7 +238,7 @@ public final class CraftingDupe implements Listener {
         int allowed = coordinator.authorize(playerId, player.getName(), "crafting",
                 player.getWorld().getName(), config, original, requestedExtra, chance);
         if (allowed < requestedExtra) {
-            dropped.setPickupDelay(0);
+            releaseSession(session);
             debug("Crafting dupe needs " + requestedExtra + " extra items for a 99-stack, but shared "
                     + "protections/limits approved only " + allowed + ". Item remains and pickup is restored.");
             return;
