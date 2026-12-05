@@ -37,7 +37,7 @@ Only Lava Dupe is enabled by default. Crafting Dupe, Item Frame Dupe, Dropped It
 
 ### Lava Dupe
 
-The item must receive a LAVA damage event while inside a **source lava block**. Directly below the lava, the first non-air block must be a hopper; all blocks between them must be air. Configure the minimum vertical block distance in `configs/lava_dupe_config.json` using `minimum_lava_to_hopper_distance`. The default is `3`, which allows two air blocks between the lava source and hopper. Larger values require a larger air gap. The minimum is clamped to 2–64 blocks. On a successful attempt, the original stack plus the permitted extra amount is inserted into the hopper and the dropped entity is consumed. If the hopper cannot fit the complete output, the attempt is not performed.
+**Lava protection:** any dropped item entity taking lava damage is protected whenever a hopper exists in the same vertical X/Z column up to `maximum_lava_to_hopper_distance` blocks below it. The default and hard maximum are `10` blocks. This protection does not depend on the dupe succeeding, the hopper having room, the item's material being allowed, or the configured chance. **Duplication:** the item must be in source lava, and the first non-air block below that lava must be a hopper; the blocks between must be air. `minimum_lava_to_hopper_distance` defaults to `3` (two air blocks) and the configured maximum defaults to `10`. The full original stack plus the permitted extra amount is inserted into the hopper. If the hopper cannot fit the complete output or a central protection rejects the attempt, the item remains protected from lava rather than burning.
 
 ### Operator commands
 
@@ -58,11 +58,11 @@ Module names: `lava`, `crafting`, `item_frame`, `timer`, `audit`, `limits`. The 
 
 ### Crafting Dupe
 
-This is a configurable first implementation of the written mechanic, not a claim that it reproduces an undocumented server-specific exploit exactly. A player drops an item, then clicks a matching crafting output in either the 2×2 player crafting grid or 3×3 crafting table while the dropped item is nearby. The output slot is detected using raw view slot 0. The source entity receives a short pickup delay so it remains present during the click sequence. After at least `min_clicks` qualifying clicks, the plugin waits for `click_idle_timeout_ticks` ticks without another qualifying click, then converts the dropped stack into an inventory stack with extra items based on click count. The result is capped at 99. The recipe result and dropped item must have the same material type. With `plugin.debug` enabled, the console logs accepted clicks and reasons for ignored attempts. The default idle timeout is 20 ticks (1 second).
+A player drops an item, then clicks any non-empty crafting result in either the 2×2 player crafting grid or 3×3 crafting table while the dropped item is nearby. The clicked recipe result does **not** have to match the dropped item's material: crafting clicks are the trigger, and the tracked dropped stack is what gets duplicated. The output slot is detected as the inventory `RESULT` slot (raw view slot 0). The source entity receives a short pickup delay so it remains present during the click sequence. After at least `min_clicks` qualifying clicks, the plugin waits for `click_idle_timeout_ticks` ticks without another qualifying click, then adds the extra items to the player's inventory or drops any inventory overflow. The result is capped at 99. With `plugin.debug` enabled, the console logs session creation, accepted clicks and reasons for ignored attempts. The default idle timeout is 20 ticks (1 second).
 
 ### Item Frame Dupe
 
-When an item frame containing an item is broken by an entity, the plugin schedules the configured number of additional copies. Vanilla's normal item-frame drop is left intact; `extra_copies` means additional copies. This module is disabled by default.
+When an item frame containing an item is broken by an entity, the plugin snapshots its contents and schedules the configured number of additional copies after the frame is removed. Vanilla's normal item-frame drop is left intact; `extra_copies` means additional copies. A duplicate break notification for the same frame is ignored. With `plugin.debug` enabled, the console explains whether a frame was captured, removed, and duplicated or why it was skipped. This module is disabled by default.
 
 ### Dropped Item Timer
 
