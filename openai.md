@@ -594,3 +594,27 @@ Default configuration:
 
 Testing policy remains: successful Maven/Actions runs verify compilation and unit tests, not in-game gameplay. Do not label the three dupes gameplay-working until the user tests them on a live Paper server.
 
+## 15. Latest confirmed mechanics corrections (2026-12-05)
+
+### Lava Dupe
+- The user's real setup has source lava with a downward flowing lava block immediately below it. The item enters the flowing block, so the dupe must not reject it for not being source level 0.
+- When the item touches flowing lava, resolve the source block directly above it. Duplication is allowed when this is source lava and the hopper is the first non-air/non-flowing-lava block below that source.
+- If flowing lava directly occupies the first block beneath the source, allow the hopper at source distance 2, even though the older default minimum distance was 3. If there are extra air blocks, apply the normal configured minimum spacing.
+- Keep the 10-block item protection independent from duplicate layout checks.
+
+### Crafting Dupe
+- The user describes spamming recipes; count both Paper's recipe-book click event and clicking a non-empty crafting result slot. Do not rely only on `CraftItemEvent`.
+- During a session, debug all inventory click metadata (view type, raw slot, slot type, action), then count result-slot clicks in player crafting or workbench views.
+- The default interaction window is 15 seconds. The source item is pickup-locked for that window and must be released on all failed outcomes.
+- Use a shared PDC byte marker `crafting_dupe_active` while the session is active. DroppedItemTimer must pause expiry for that item until the session ends; it resumes normal expiry after the marker is removed.
+- After at least three recipe/result clicks, return the dropped item as a plain exact 99-count stack, inserted directly in an empty inventory slot.
+
+### Item Frame Dupe
+- Trigger when the player removes the displayed item from an item frame, not when the frame itself is broken.
+- Listen to Paper's `PlayerItemFrameChangeEvent` only for `ItemFrameChangeAction.REMOVE`. Ignore `PLACE` and `ROTATE`.
+- Snapshot the frame's stored item before the change is applied and spawn the configured additional copies on the next tick. The vanilla removed item remains the original drop; `extra_copies` are additional copies.
+
+### Default configuration policy
+- Only Lava Dupe is enabled by default on a fresh install. Crafting, Item Frame and all optional feature modules remain disabled by default.
+- Existing server configuration is not overwritten during updates; users may need to toggle older installed configs manually.
+
