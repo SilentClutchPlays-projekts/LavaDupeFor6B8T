@@ -54,7 +54,8 @@ public final class CraftingDupe implements Listener {
         dropped.setPickupDelay(Math.max(dropped.getPickupDelay(), 20 * 16));
 
         Session session = new Session(dropped.getUniqueId(), System.currentTimeMillis() + 15_000L, 0, 0L);
-        sessions.put(playerId, session);
+        Session previous = sessions.put(playerId, session);
+        if (previous != null) releaseSession(previous);
         debug("Started crafting session for " + event.getPlayer().getName() + "; item="
                 + dropped.getItemStack().getType() + " x" + dropped.getItemStack().getAmount() + ".");
 
@@ -62,20 +63,24 @@ public final class CraftingDupe implements Listener {
             Session current = sessions.get(playerId);
             if (current != null && current.expiresAt() == session.expiresAt()) {
                 sessions.remove(playerId);
-                debug("Crafting session expired after " + current.clicks() + " clicks.");
+                releaseSession(current);
+                debug("Crafting session expired after " + current.clicks() + " clicks; pickup restored.");
             }
         }, 300L);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        sessions.remove(event.getPlayer().getUniqueId());
+        Session session = sessions.remove(event.getPlayer().getUniqueId());
+        if (session != null) releaseSession(session);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTrackedItemMerge(ItemMergeEvent event) {
-        UUID sourceId = event.getEntity().getUniqueId();
-        UUID targetId = event.getTarget().getUniqueId();
+        Item source = event.getEntity();
+        Item target = event.getTarget();
+        UUID sourceId = source.getUniqueId();
+        UUID targetId = target.getUniqueId();
         Map<UUID, Session> moved = new HashMap<>();
 
         for (Map.Entry<UUID, Session> entry : new HashMap<>(sessions).entrySet()) {
@@ -98,7 +103,10 @@ public final class CraftingDupe implements Listener {
 
         if (moved.isEmpty()) return;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (!event.getEntity().isValid()) return;
+            if (!source.isValid()) {
+                if (target.isValid()) target.setPickupDelay(Math.max(target.getPickupDelay(), 20 * 16));
+                return;
+            }
             for (Map.Entry<UUID, Session> entry : moved.entrySet()) {
                 Session current = sessions.get(entry.getKey());
                 if (current != null && current.itemId().equals(targetId)
@@ -126,7 +134,8 @@ public final class CraftingDupe implements Listener {
         }
         if (System.currentTimeMillis() > session.expiresAt()) {
             sessions.remove(playerId);
-            debug("CraftItemEvent ignored: session expired.");
+            releaseSession(session);
+            debug("CraftItemEvent ignored: session expired; pickup restored.");
             return;
         }
 
@@ -139,7 +148,8 @@ public final class CraftingDupe implements Listener {
         if (!dropped.getWorld().equals(player.getWorld())
                 || dropped.getLocation().distanceSquared(player.getLocation()) > radius * radius) {
             sessions.remove(playerId);
-            debug("CraftItemEvent ignored: dropped item is outside " + radius + " block range.");
+            dropped.setPickupDelay(0);
+            debug("CraftItemEvent ignored: dropped item is outside " + radius + " block range; pickup restored.");
             return;
         }
 
@@ -168,7 +178,8 @@ public final class CraftingDupe implements Listener {
 
         Player player = plugin.getServer().getPlayer(playerId);
         if (player == null || !player.isOnline()) {
-            debug("Crafting dupe could not finish: player is offline.");
+            releaseSession(session);
+            debug("Crafting dupe could not finish: player is offline; pickup restored.");
             return;
         }
 
@@ -179,22 +190,25 @@ public final class CraftingDupe implements Listener {
         }
         if (!dropped.getWorld().equals(player.getWorld())
                 || dropped.getLocation().distanceSquared(player.getLocation()) > radius * radius) {
-            debug("Crafting dupe could not finish: dropped item moved outside the configured range.");
+            dropped.setPickupDelay(0);
+            debug("Crafting dupe could not finish: dropped item moved outside the configured range; pickup restored.");
             return;
         }
 
         ItemStack original = dropped.getItemStack().clone();
         int requestedExtra = Math.max(0, maxStack - original.getAmount());
         if (requestedExtra <= 0) {
-            debug("Crafting dupe skipped: dropped item already has " + original.getAmount() + " items.");
+            dropped.setPickupDelay(0);
+            debug("Crafting dupe skipped: dropped item already has " + original.getAmount() + " items; pickup restored.");
             return;
         }
 
         int allowed = coordinator.authorize(playerId, player.getName(), "crafting",
                 player.getWorld().getName(), config, original, requestedExtra, chance);
         if (allowed < requestedExtra) {
+            dropped.setPickupDelay(0);
             debug("Crafting dupe needs " + requestedExtra + " extra items to create a 99-stack, but shared "
-                    + "protections/limits approved only " + allowed + ". Item was left untouched.");
+                    + "protections/limits approved only " + allowed + ". Item was left untouched; pickup restored.");
             return;
         }
 
@@ -224,6 +238,11 @@ public final class CraftingDupe implements Listener {
             }
         }
         return false;
+    }
+
+    private void releaseSession(Session session) {
+        Item item = findTrackedItem(session.itemId());
+        if (item != null && item.isValid()) item.setPickupDelay(0);
     }
 
     private Item findTrackedItem(UUID id) {
