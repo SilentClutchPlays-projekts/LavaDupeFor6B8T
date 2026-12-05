@@ -147,6 +147,13 @@ Illustrative structure (not final schema):
     "dropped_item_timer": {
       "enabled": false,
       "config": "configs/dropped_item_timer_config.json"
+    },
+    "dupe_audit": {
+      "enabled": false
+    },
+    "smart_dupe_limits": {
+      "enabled": false,
+      "config": "configs/smart_dupe_limits_config.json"
     }
   }
 }
@@ -335,6 +342,44 @@ Possible future feature categories to discuss (not yet approved requirements):
 - Startup diagnostics and self-checks.
 
 Do not add features that change gameplay without the user's approval.
+
+
+## 7.1 Additional approved features
+
+The user approved two optional features for the project. Both must be disabled by default and independently toggleable by the server owner.
+
+### Dupe Audit System
+
+- Main-config toggle: `features.dupe_audit.enabled`.
+- Default: `false`.
+- When enabled, record relevant dupe activity for later review:
+  - Player involved.
+  - Dupe module/method.
+  - Item type and quantity involved or produced.
+  - Whether the central AntiDupeService allowed or denied the attempt, including the denial reason where applicable.
+  - World and event timestamp, where available.
+- Provide useful, searchable audit records without flooding the console.
+- Do not collect credentials, tokens, IP addresses, or unrelated personal data.
+- When disabled, do not register or perform audit logging behavior.
+- Keep audit records in documented plugin data/log locations. Any retention/rotation policy and owner-facing viewing command should be finalized before implementation; do not silently add undocumented commands.
+
+### Smart Dupe Limits
+
+- Main-config toggle: `features.smart_dupe_limits.enabled`.
+- Default: `false`.
+- Dedicated configuration file: `configs/smart_dupe_limits_config.json`.
+- The feature should allow the server owner to configure safeguards such as:
+  - Per-player duplication limits over a configurable time window.
+  - Separate cooldowns for each dupe module.
+  - Maximum items produced by one dupe event.
+  - Optional server-wide duplication limits.
+  - Optional rate/volume safeguards to reduce excessive event processing and server load.
+- Limits and cooldowns must be configurable, validated safely, and clearly documented.
+- When disabled, it must not impose gameplay restrictions or register active limit behavior.
+- The system must integrate consistently with every dupe module and must not bypass or replace the mandatory central AntiDupeService. Define a shared integration point so future dupe modules inherit the limits.
+- Exact defaults, limit semantics, and whether limits are tracked per player, per module, or globally should be finalized before implementation.
+
+The user explicitly rejected the proposed World & Region Control feature because tying configuration to world names would make it fragile when world names change. Do not add that feature to the approved scope unless the user later requests it.
 
 ## 8. Security and source-code transparency
 
