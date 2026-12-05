@@ -21,38 +21,53 @@ Build a Minecraft Paper plugin named **SigmaClutchServerPlugin** for the **6b8t*
 
 The plugin must be modular and extensible. Each feature should have its own Java class/file so adding a new feature does not require rewriting the entire plugin.
 
-Suggested structure (may be refined during planning):
+### Mandatory GitHub repository layout
+
+The GitHub repository is `SilentClutchPlays-projekts/LavaDupeFor6B8T`.
+
+**All plugin code and build/runtime project files must be inside the repository's `code/` directory.** Do not put Java source files, Maven build files, plugin resources, runtime configuration files, or other implementation code at the repository root. The root is reserved for project documentation such as this `openai.md` (and optionally a short repository-level README).
+
+Use this structure as the baseline (package names may be selected during architecture planning):
 
 ```text
-SigmaClutchServerPlugin/
-├── pom.xml
-├── README.md
+LavaDupeFor6B8T/
 ├── openai.md
-├── config.json
-├── configs/
-│   ├── lava_dupe_config.json
-│   ├── crafting_dupe_config.json
-│   └── item_frame_dupe_config.json
-└── src/
-    └── main/
-        ├── java/
-        │   └── .../
-        │       ├── SigmaClutchServerPlugin.java
-        │       ├── core/
-        │       ├── config/
-        │       ├── dupe/
-        │       │   ├── LavaDupe.java
-        │       │   ├── CraftingDupe.java
-        │       │   └── ItemFrameDupe.java
-        │       └── features/
-        │           └── OneFeaturePerJavaFile.java
-        └── resources/
-            └── plugin.yml
+├── README.md                 # optional repository overview only
+└── code/
+    ├── pom.xml
+    ├── README.md             # build instructions and plugin documentation
+    ├── config.json
+    ├── configs/
+    │   ├── lava_dupe_config.json
+    │   ├── crafting_dupe_config.json
+    │   └── item_frame_dupe_config.json
+    └── src/
+        └── main/
+            ├── java/
+            │   └── .../
+            │       ├── SigmaClutchServerPlugin.java
+            │       ├── core/
+            │       ├── config/
+            │       ├── antidupe/
+            │       │   └── AntiDupeService.java
+            │       ├── dupe/
+            │       │   ├── LavaDupe.java
+            │       │   ├── CraftingDupe.java
+            │       │   └── ItemFrameDupe.java
+            │       └── features/
+            │           └── OneFeaturePerJavaFile.java
+            └── resources/
+                └── plugin.yml
 ```
+
+The compiled JAR should be produced by the Maven build in `code/` (normally under `code/target/`). Generated build output may be excluded from Git if appropriate, but the complete source and everything needed to build the plugin must remain in `code/`.
+
+**Persistent planning-document workflow:** Whenever the user approves or requests a change to the project plan, architecture, requirements, configuration, or feature list, update the root `openai.md` in this GitHub repository during that same task. First fetch the current GitHub version, merge the new decision without discarding existing requirements, then commit the updated file. Treat the GitHub copy as the canonical project brief; do not update only a local/downloadable copy. If the GitHub update cannot be completed, clearly tell the user and do not claim it was synchronized.
 
 Architecture requirements:
 
 - Each dupe is an independent module/class.
+- Every dupe must call the same central `AntiDupeService` before performing any duplication; this is a required shared pipeline, not optional per-module behavior.
 - Each additional plugin feature should be implemented in its own `.java` file where practical.
 - Use shared interfaces/base classes and event registration so modules can be enabled or disabled independently.
 - Keep global configuration separate from per-dupe configuration.
@@ -152,6 +167,18 @@ Required global options:
 - Each module may additionally support its own local restrictions, but global restrictions must be applied centrally and consistently.
 - Clearly define how nested shulker boxes and items inside other containers are handled; avoid infinite recursion and malformed item data.
 - The global protection should be possible to disable intentionally through configuration.
+
+### 4.1 Shared central AntiDupeService
+
+All dupe modules must use one shared anti-dupe service, implemented as a separate class such as `antidupe/AntiDupeService.java`.
+
+- Every dupe must call this same service before it creates, drops, inserts, or otherwise grants any duplicate.
+- No dupe module may reimplement or bypass the global anti-dupe logic.
+- The service receives the item and relevant context and returns a clear allow/deny result, including a reason.
+- It centrally applies the global enable toggle, global blocked-item list, shulker/container checks, and common safety rules.
+- Module-specific restrictions may add further denials, but must never override a global denial.
+- Future dupe modules must use this same service automatically as part of their required integration contract.
+- Define recursive handling for nested shulkers/containers safely, with bounded traversal and malformed-data protection.
 
 ## 5. Planned dupe modules
 
