@@ -3,16 +3,14 @@ package ee.silentclutch.sigmaclutch.dupe;
 import com.google.gson.JsonObject;
 import ee.silentclutch.sigmaclutch.config.JsonFiles;
 import ee.silentclutch.sigmaclutch.core.DupeCoordinator;
+import io.papermc.paper.event.player.PlayerItemFrameChangeEvent;
 import org.bukkit.Location;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.hanging.HangingBreakByEntityEvent;
-import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -39,36 +37,35 @@ public final class ItemFrameDupe implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onFrameBreak(HangingBreakEvent event) {
-        if (!(event.getEntity() instanceof ItemFrame frame)) return;
+    public void onItemRemoved(PlayerItemFrameChangeEvent event) {
+        if (event.getAction() != PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE) {
+            if (debug) debug("Ignored item-frame action " + event.getAction() + "; only REMOVE duplicates.");
+            return;
+        }
         if (copies <= 0) {
-            debug("Frame was removed, but extra_copies is 0.");
+            debug("Item was removed from frame, but extra_copies is 0.");
             return;
         }
 
+        ItemFrame frame = event.getItemFrame();
         ItemStack contents = frame.getItem();
         if (contents == null || contents.getType().isAir() || contents.getAmount() <= 0) {
-            debug("Frame removal event had no stored item.");
+            debug("REMOVE event fired, but the frame's stored item was already empty.");
             return;
         }
         final ItemStack framed = contents.clone();
 
         UUID frameId = frame.getUniqueId();
         if (!pendingFrames.add(frameId)) {
-            debug("Ignored duplicate break event for frame " + frameId + ".");
+            debug("Ignored duplicate REMOVE event for frame " + frameId + ".");
             return;
         }
 
         Location location = frame.getLocation().clone().add(0.5, 0.5, 0.5);
-        Entity remover = event instanceof HangingBreakByEntityEvent byEntity ? byEntity.getRemover() : null;
-        Player player = remover instanceof Player p ? p : null;
-
+        Player player = event.getPlayer();
         debug("Captured " + framed.getType() + " x" + framed.getAmount()
-                + " from frame " + frameId + "; cause=" + event.getCause()
-                + "; remover=" + (player == null ? "non-player/unknown" : player.getName()) + ".");
+                + " from frame " + frameId + " after player " + player.getName() + " removed it.");
 
-        // A non-cancelled HangingBreakEvent is the authoritative removal notification.
-        // Do not wait for isValid() to flip: some implementations keep the wrapper valid for this tick.
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             pendingFrames.remove(frameId);
             duplicate(location, framed, player);
@@ -79,12 +76,11 @@ public final class ItemFrameDupe implements Listener {
         if (location.getWorld() == null) return;
 
         int requested = framed.getAmount() * copies;
-        int allowed = coordinator.authorize(player == null ? null : player.getUniqueId(),
-                player == null ? "unknown" : player.getName(), "item_frame",
+        int allowed = coordinator.authorize(player.getUniqueId(), player.getName(), "item_frame",
                 location.getWorld().getName(), config, framed, requested, chance);
         if (allowed <= 0) {
-            debug("Frame item " + framed.getType()
-                    + " was not copied: rejected by anti-dupe, blacklist, chance, or limits.");
+            debug("Item-frame removal captured " + framed.getType()
+                    + ", but copying was denied by anti-dupe, blacklist, chance, or limits.");
             return;
         }
 
@@ -99,7 +95,8 @@ public final class ItemFrameDupe implements Listener {
         }
 
         debug("Item Frame Dupe success: spawned " + allowed + " extra "
-                + framed.getType() + " item(s) for " + (player == null ? "unknown" : player.getName()) + ".");
+                + framed.getType() + " item(s) for " + player.getName()
+                + ". The vanilla removed item is still dropped separately.");
     }
 
     private void debug(String message) {
