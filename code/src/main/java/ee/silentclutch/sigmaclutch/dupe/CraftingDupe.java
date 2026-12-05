@@ -56,7 +56,9 @@ public final class CraftingDupe implements Listener {
 
         UUID playerId = event.getPlayer().getUniqueId();
         Item dropped = event.getItemDrop();
-        dropped.setPickupDelay(Math.max(dropped.getPickupDelay(), clickIdleTimeoutTicks + 5));
+        // Keep the source entity available for the full 15-second interaction window.
+        // The previous delay was only about one second, so it could be picked up before enough clicks.
+        dropped.setPickupDelay(Math.max(dropped.getPickupDelay(), 300));
 
         Session session = new Session(dropped.getUniqueId(), System.currentTimeMillis() + 15_000L, 0, 0L);
         sessions.put(playerId, session);
