@@ -85,8 +85,6 @@ public final class LavaDupe implements Listener {
             return;
         }
 
-        // The damage cause itself confirms lava exposure. Do not lose protection
-        // just because the item bounding box and fluid block are reported differently this tick.
         startMonitoring(item);
         event.setCancelled(true);
         protectWhileInLava(item);
@@ -94,17 +92,15 @@ public final class LavaDupe implements Listener {
                 + "; hopper is " + (item.getLocation().getBlockY() - hopper.getY())
                 + " blocks below the item.");
 
-        Block lava = findLavaTouching(item);
-        if (lava == null) {
-            debug("Item remains protected; could not resolve the exact lava source block for duplication.");
+        Block touchingLava = findLavaTouching(item);
+        if (touchingLava == null) {
+            debug("Item remains protected; could not resolve the lava block touching its bounding box.");
             return;
         }
-        attemptDuplicate(item, lava);
+        attemptDuplicate(item, touchingLava);
     }
 
     private void startMonitoring(Item item) {
-        // Avoid allocating a short-lived scheduler task for ordinary dropped items
-        // far from both lava and a hopper. The damage listener remains a fallback.
         if (findHopperBelow(item.getLocation().getBlock()) == null
                 && findLavaTouching(item) == null) return;
 
@@ -122,14 +118,12 @@ public final class LavaDupe implements Listener {
             }
 
             checks[0]++;
-            Block lava = findLavaTouching(item);
+            Block touchingLava = findLavaTouching(item);
             Block hopper = findHopperBelow(item.getLocation().getBlock());
 
-            if (lava != null && hopper != null) {
+            if (touchingLava != null && hopper != null) {
                 protectWhileInLava(item);
-                attemptDuplicate(item, lava);
-                // Keep watching protected items so their original damage state can be restored
-                // immediately after they leave the lava.
+                attemptDuplicate(item, touchingLava);
                 return;
             }
 
@@ -186,23 +180,44 @@ public final class LavaDupe implements Listener {
         return null;
     }
 
-    private void attemptDuplicate(Item item, Block lava) {
+    private Block resolveSourceLava(Block touchingLava) {
+        if (touchingLava.getType() != Material.LAVA) return null;
+        if (touchingLava.getBlockData() instanceof Levelled levelled && levelled.getLevel() == 0) {
+            return touchingLava;
+        }
+
+        Block directlyAbove = touchingLava.getRelative(0, 1, 0);
+        if (directlyAbove.getType() == Material.LAVA
+                && directlyAbove.getBlockData() instanceof Levelled sourceLevel
+                && sourceLevel.getLevel() == 0) {
+            debug("Item touched flowing lava at " + location(touchingLava)
+                    + "; resolved source lava one block above at " + location(directlyAbove) + ".");
+            return directlyAbove;
+        }
+
+        debug("Touching lava is flowing, but there is no source lava directly above it.");
+        return null;
+    }
+
+    private void attemptDuplicate(Item item, Block touchingLava) {
         if (item.getPersistentDataContainer().has(attemptedKey, PersistentDataType.BYTE)
                 || item.getPersistentDataContainer().has(processedKey, PersistentDataType.BYTE)) return;
 
-        if (!(lava.getBlockData() instanceof Levelled levelled) || levelled.getLevel() != 0) {
-            debug("Protection active; duplication skipped because the touching lava is flowing.");
+        Block sourceLava = resolveSourceLava(touchingLava);
+        if (sourceLava == null) {
+            debug("Protection active; duplication skipped because no valid source lava was found.");
             return;
         }
 
-        Block hopperBlock = findHopperForDuplication(lava);
+        Block hopperBlock = findHopperForDuplication(sourceLava);
         if (hopperBlock == null) {
-            debug("Protection active; duplication layout invalid. First non-air block below source lava "
-                    + "must be a hopper at least " + minimumDistance + " blocks below.");
+            debug("Protection active; duplication layout invalid below source lava at "
+                    + location(sourceLava) + ". A hopper must be the first non-air/non-flowing-lava block "
+                    + "below the source, with the configured minimum spacing.");
             return;
         }
         if (!(hopperBlock.getState() instanceof Hopper hopper)) {
-            debug("Protection active; hopper block state could not be read.");
+            debug("Protection active; detected hopper block state could not be read.");
             return;
         }
 
@@ -252,15 +267,29 @@ public final class LavaDupe implements Listener {
                 + " into hopper at " + location(hopperBlock) + ".");
     }
 
-    private Block findHopperForDuplication(Block lava) {
-        int depth = Math.min(maximumDistance, lava.getY() - lava.getWorld().getMinHeight());
+    private Block findHopperForDuplication(Block sourceLava) {
+        int depth = Math.min(maximumDistance,
+                sourceLava.getY() - sourceLava.getWorld().getMinHeight());
+        boolean flowingLavaImmediatelyBelow = isFlowingLava(sourceLava.getRelative(0, -1, 0));
+        int requiredDistance = flowingLavaImmediatelyBelow ? Math.min(minimumDistance, 2) : minimumDistance;
+
         for (int distance = 1; distance <= depth; distance++) {
-            Block candidate = lava.getRelative(0, -distance, 0);
+            Block candidate = sourceLava.getRelative(0, -distance, 0);
+            if (candidate.getType() == Material.LAVA) {
+                if (isFlowingLava(candidate)) continue;
+                return null;
+            }
             if (candidate.getType().isAir()) continue;
-            if (candidate.getType() != Material.HOPPER || distance < minimumDistance) return null;
+            if (candidate.getType() != Material.HOPPER || distance < requiredDistance) return null;
             return candidate;
         }
         return null;
+    }
+
+    private boolean isFlowingLava(Block block) {
+        return block.getType() == Material.LAVA
+                && block.getBlockData() instanceof Levelled levelled
+                && levelled.getLevel() > 0;
     }
 
     private int maxAdditionalFit(Inventory inventory, ItemStack stack) {
