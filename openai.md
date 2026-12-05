@@ -296,7 +296,10 @@ The user requested a feature inspired by a timer feature in an older plugin that
 When this feature is enabled:
 
 - Every item entity dropped into the world should receive a configurable lifetime in seconds before it despawns.
-- A visible name/label should be displayed above the dropped item, showing the remaining time until despawn (for example, `Despawn: 24s`).
+- A visible name/label should be displayed above the dropped item, showing the remaining time until despawn.
+- The default display template must be the compact `{time}s` format, producing labels such as `10s`, `9s`, `8s`.
+- The server owner must be able to customize the complete label text through `configs/dropped_item_timer_config.json`, without recompiling the plugin. Provide a configurable `name_template` string with the `{time}` placeholder, which is replaced with the remaining time in seconds. Examples: `{time}s` → `10s`; `Despawn in {time} seconds` → `Despawn in 10 seconds`; `The Item Despawns In {time} Seconds` → `The Item Despawns In 10 Seconds`.
+- The `{time}` placeholder must be documented. If the configured template is missing, invalid, or does not contain `{time}`, use the safe default `{time}s` and log a clear warning where appropriate.
 - The displayed countdown should update as time passes and remain synchronized with the item's actual remaining lifetime.
 - When the timer reaches zero, the dropped item entity should despawn.
 - The feature should apply consistently to dropped items regardless of whether they came from a player, a normal game event, or a plugin dupe, unless later configuration explicitly defines exceptions.
@@ -376,7 +379,7 @@ Before implementation, clarify:
 5. Exact lava setup detection and hopper behavior.
 6. Final global blocked-item list.
 7. Whether per-module local blacklists supplement the global list or can override it (recommended: local restrictions may add restrictions but never bypass global restrictions).
-8. The dropped-item timer's exact visible label format/style and the fallback merge policy when `antitimerexploit` is disabled.
+8. The dropped-item timer's fallback merge policy when `antitimerexploit` is disabled. The label format is decided: default `{time}s`, with an owner-editable `name_template` using `{time}` as the seconds placeholder.
 9. Which additional features should be included in the first release.
 
 ## 11. Development workflow
