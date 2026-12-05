@@ -45,12 +45,12 @@ public final class ItemFrameDupe implements Listener {
             return;
         }
 
-        ItemStack framed = frame.getItem();
-        if (framed == null || framed.getType().isAir() || framed.getAmount() <= 0) {
+        ItemStack frameContents = frame.getItem();
+        if (frameContents == null || frameContents.getType().isAir() || frameContents.getAmount() <= 0) {
             debug("Frame was broken, but it did not contain an item.");
             return;
         }
-        framed = framed.clone();
+        final ItemStack framed = frameContents.clone();
 
         UUID frameId = frame.getUniqueId();
         if (!pendingFrames.add(frameId)) {
