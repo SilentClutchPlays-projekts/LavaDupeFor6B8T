@@ -41,6 +41,7 @@ public final class DroppedItemTimer implements Listener {
     private final NamespacedKey expiryKey;
     private final NamespacedKey originalNameKey;
     private final NamespacedKey originalVisibleKey;
+    private final NamespacedKey craftingDupeActiveKey;
     private final Map<UUID, Entry> tracked = new HashMap<>();
 
     public DroppedItemTimer(JavaPlugin plugin, JsonObject config) {
@@ -56,6 +57,7 @@ public final class DroppedItemTimer implements Listener {
         this.expiryKey = new NamespacedKey(plugin, "item_timer_expiry");
         this.originalNameKey = new NamespacedKey(plugin, "item_timer_original_name");
         this.originalVisibleKey = new NamespacedKey(plugin, "item_timer_original_visible");
+        this.craftingDupeActiveKey = new NamespacedKey(plugin, "crafting_dupe_active");
 
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
         plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -137,6 +139,11 @@ public final class DroppedItemTimer implements Listener {
             if (!(entity instanceof Item item) || !item.isValid()) {
                 // Persistent expiry data stays on the entity and is restored on chunk load.
                 iterator.remove();
+                continue;
+            }
+            if (item.getPersistentDataContainer().has(craftingDupeActiveKey, PersistentDataType.BYTE)) {
+                // A Crafting Dupe session temporarily owns this dropped entity. Do not despawn
+                // its source item before the player finishes the configured crafting sequence.
                 continue;
             }
             if (now >= mapEntry.getValue().expiresAt) {
