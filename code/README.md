@@ -74,7 +74,7 @@ When enabled, writes audit events asynchronously to `logs/audit.log`, rotating o
 
 ### Smart Dupe Limits
 
-When enabled, partial remaining allowance is honored: if a request is for 10 extra items and only 2 remain, at most 2 are granted; if none remain, the attempt is blocked. Proposed initial defaults in the config are 100 extra items per player per 60-second window, 1000 server-wide per window, 99 per event and a 1-second cooldown per dupe module. Cooldowns can be adjusted separately in `module_cooldowns_ms`. Counters are in-memory and reset on server restart. These values can be adjusted. The feature is off by default.
+When enabled, partial remaining allowance is honored: if a request is for 10 extra items and only 2 remain, at most 2 are granted; if none remain, the attempt is blocked. Proposed initial defaults in the config are 100 extra items per player per 60-second window, 1000 server-wide per window, 99 per event and a 1-second cooldown. Existing version-1 configs with the old generated default of 64 are migrated to 99 once so the required Crafting Dupe 99-stack can pass through the configured event limit. per dupe module. Cooldowns can be adjusted separately in `module_cooldowns_ms`. Counters are in-memory and reset on server restart. These values can be adjusted. The feature is off by default.
 
 ## Central protections
 
