@@ -235,6 +235,8 @@ public final class SigmaClutchServerPlugin extends JavaPlugin implements Command
         catch (IOException ex) { getLogger().warning("Could not update " + path + ": " + ex.getMessage()); }
     }
     private void removeLegacyWhitelist(JsonObject config, String path) {
+        if (config.has("allowed_items")) {
+            config.remove("allowed_items");
             saveConfig(path, config);
             getLogger().info("Removed obsolete allowed_items from " + path + "; all materials are allowed unless blacklisted.");
         }
