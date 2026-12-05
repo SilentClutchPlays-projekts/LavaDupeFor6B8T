@@ -559,6 +559,9 @@ The user confirmed that **none of the three dupe modules work in their in-game t
 
 ### Verification policy
 
+- Crafting sessions must survive the source item merging into another item entity; move the tracked session to the merge target and restore it if a later listener cancels the merge. Keep the dropped source item unavailable for pickup for the full 15-second interaction window.
+- The lava protection column is measured directly below the dropped item's own block column, not merely below a potentially adjacent damage-source block. The actual damage-source block is still preferred when checking that the item is inside lava.
+- Dropped Item Timer expiry data must persist through plugin/server reloads. Shutdown restores the original visible custom name but must not delete the persisted expiry metadata.
 - Keep the unit tests and three-target build checks, but distinguish compilation from gameplay verification.
 - Do not describe Lava Dupe, Crafting Dupe or Item Frame Dupe as working until each has been exercised on an actual Paper server with the documented setup and the user confirms the result.
 
