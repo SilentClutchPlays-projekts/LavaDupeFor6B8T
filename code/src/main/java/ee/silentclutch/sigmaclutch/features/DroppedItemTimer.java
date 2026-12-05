@@ -163,10 +163,9 @@ public final class DroppedItemTimer implements Listener {
             if (entity instanceof Item item && item.isValid()) {
                 item.setCustomName(entry.getValue().originalName);
                 item.setCustomNameVisible(entry.getValue().originalVisible);
-                PersistentDataContainer data = item.getPersistentDataContainer();
-                data.remove(expiryKey);
-                data.remove(originalNameKey);
-                data.remove(originalVisibleKey);
+                // Keep the persisted expiry and original-name metadata.
+                // This lets the countdown resume correctly after plugin/server reloads
+                // instead of granting every dropped item a fresh lifetime.
             }
         }
         tracked.clear();
